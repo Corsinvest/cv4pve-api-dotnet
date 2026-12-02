@@ -53,12 +53,16 @@ public static class ClusterResourceHealthExtensions
             ? UsageScore((double)diskUsage / diskSize * 100, UsageWarning, UsageDanger)
             : 100;
 
+    // A QEMU guest without agent reports 0 bytes used: unknown, not empty.
+    private static double GuestDiskScore(ulong diskUsage, ulong diskSize)
+        => diskUsage > 0 ? DiskScore(diskUsage, diskSize) : 100;
+
     extension(IClusterResourceHost resource)
     {
         /// <summary>
         /// Health score 0-100 (higher = healthier) for a Node or running VM: the score of the
-        /// worst resource among CPU, memory and (Node only) root disk. Returns <c>null</c> when
-        /// not measurable (stopped VM, Node not online, or a resource type that is neither Node nor VM).
+        /// worst resource among CPU, memory and disk (root disk for a Node, guest disk when reported
+        /// for a VM). Returns <c>null</c> when not measurable (stopped VM, Node not online, or a resource type that is neither Node nor VM).
         /// </summary>
         public double? HealthScoreHost
         {
@@ -73,7 +77,8 @@ public static class ClusterResourceHealthExtensions
                                                 : null,
                     ClusterResourceType.Vm => resource.Status == PveConstants.StatusVmRunning
                                                 ? Math.Min(CpuScore(resource.CpuUsagePercentage),
-                                                           UsageScore(resource.MemoryUsagePercentage * 100, GuestMemoryWarning, GuestMemoryDanger))
+                                                           Math.Min(UsageScore(resource.MemoryUsagePercentage * 100, GuestMemoryWarning, GuestMemoryDanger),
+                                                                    GuestDiskScore(resource.DiskUsage, resource.DiskSize)))
                                                 : null,
                     _ => null,
                 };

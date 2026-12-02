@@ -426,6 +426,8 @@ public class ModelsExtensionsTests
                 {"id":"node/busy","type":"node","node":"busy","status":"online","cpu":1.0,"maxcpu":8,"mem":100,"maxmem":1000,"disk":10,"maxdisk":100},
                 {"id":"node/ram","type":"node","node":"ram","status":"online","cpu":0.1,"maxcpu":8,"mem":900,"maxmem":1000,"disk":10,"maxdisk":100},
                 {"id":"qemu/100","type":"qemu","vmid":100,"node":"full","status":"running","cpu":0.01,"maxcpu":2,"mem":800,"maxmem":1000},
+                {"id":"lxc/101","type":"lxc","vmid":101,"node":"full","status":"running","cpu":0.05,"maxcpu":2,"mem":200,"maxmem":1000,"disk":912,"maxdisk":1000},
+                {"id":"qemu/102","type":"qemu","vmid":102,"node":"full","status":"running","cpu":0.05,"maxcpu":2,"mem":200,"maxmem":1000,"disk":0,"maxdisk":1000},
                 {"id":"storage/full/warn","type":"storage","storage":"warn","node":"full","status":"available","disk":75,"maxdisk":100},
                 {"id":"storage/full/crit","type":"storage","storage":"crit","node":"full","status":"available","disk":90,"maxdisk":100}
             ]}
@@ -437,6 +439,8 @@ public class ModelsExtensionsTests
         Assert.Equal(60, resources["node/busy"].HealthScoreCalculated);             // CPU spike stops at warning
         Assert.Equal(30, resources["node/ram"].HealthScoreCalculated);              // RAM 90%
         Assert.Equal(81.2, resources["qemu/100"].HealthScoreCalculated);            // guest RAM 80% (cache) is still good
+        Assert.Equal(26.4, resources["lxc/101"].HealthScoreCalculated);             // container disk 91.2%: critical
+        Assert.Equal(95.3, resources["qemu/102"].HealthScoreCalculated);            // no disk usage reported: disk ignored
         Assert.Equal(70, resources["storage/full/warn"].HealthScoreCalculated);     // 75% used: warning
         Assert.Equal(30, resources["storage/full/crit"].HealthScoreCalculated);     // 90% used: critical
     }
