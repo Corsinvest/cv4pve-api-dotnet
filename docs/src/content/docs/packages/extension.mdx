@@ -207,7 +207,7 @@ var results = await DiskHelper.PurgeOrphanedDisksAsync(client, dryRun: false);
 
 ## Cloning & Templates
 
-`CloneHelper` unifies QEMU VM and LXC container cloning (including automatic `/cluster/nextid` allocation, task awaiting, and exit status verification) as well as template conversion:
+`CloneHelper` unifies QEMU VM and LXC container cloning (including automatic `GetNextVmIdAsync` allocation, task awaiting, and exit status verification) as well as template conversion.
 
 ```csharp
 using Corsinvest.ProxmoxVE.Api.Extension.Utils;
@@ -216,6 +216,7 @@ using Corsinvest.ProxmoxVE.Api.Shared.Models.Vm;
 var template = await client.GetVmAsync("ubuntu-template");
 
 // Clone with automatic VMID allocation and task awaiting
+// Note: /cluster/nextid is not reserved; parallel clones should pass an explicit newVmId
 var (newVmId, result) = await CloneHelper.CloneAsync(
     client,
     template.Node,
@@ -225,9 +226,14 @@ var (newVmId, result) = await CloneHelper.CloneAsync(
     targetStorage: "local-zfs",
     fullClone: true);
 
-// Convert a stopped VM or container into a template
-await CloneHelper.ConvertToTemplateAsync(client, "pve01", VmType.Qemu, newVmId);
+// Or resolve node and type automatically by VMID or name:
+// var (newVmId, result) = await CloneHelper.CloneAsync(client, "ubuntu-template", name: "web-01");
+
+// Convert a VM or container into a template (stops it first if running)
+await CloneHelper.ConvertToTemplateAsync(client, template.Node, template.VmType, newVmId);
 ```
+
+> `CloneAsync` and `ConvertToTemplateAsync` throw `TimeoutException` if the background task does not finish within `timeout`, `PveResultException` if the task finishes with an error exit status, `InvalidOperationException` when requesting a linked clone (`fullClone: false`) of a non-template guest, and `ArgumentException` for invalid guest-specific parameters (`format` or `disk` on LXC). See [Tasks](https://corsinvest.github.io/cv4pve-api-dotnet/concepts/tasks/#did-it-succeed) for details on task exit statuses.
 
 ## Several nodes
 

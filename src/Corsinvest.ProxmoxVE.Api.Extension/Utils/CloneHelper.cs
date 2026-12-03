@@ -4,7 +4,6 @@
  */
 
 using System.ComponentModel;
-using System.Globalization;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Vm;
 
 namespace Corsinvest.ProxmoxVE.Api.Extension.Utils;
@@ -15,41 +14,13 @@ namespace Corsinvest.ProxmoxVE.Api.Extension.Utils;
 public static class CloneHelper
 {
     /// <summary>
-    /// Retrieves the next free VM/CT ID from the cluster, or validates a preferred VMID.
-    /// </summary>
-    /// <param name="client">The Proxmox VE client.</param>
-    /// <param name="preferredVmId">Optional preferred VMID to check for availability.</param>
-    /// <returns>The next available VMID.</returns>
-    /// <exception cref="PveResultException">Thrown when the API call fails or returns an invalid VMID.</exception>
-    public static async Task<long> GetNextVmIdAsync(PveClient client, int? preferredVmId = null)
-    {
-        ArgumentNullException.ThrowIfNull(client);
-
-        if (preferredVmId.HasValue && preferredVmId.Value <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(preferredVmId), "Preferred VM ID must be greater than zero.");
-        }
-
-        var result = await client.Cluster.Nextid.Nextid(preferredVmId);
-        if (!result.IsSuccessStatusCode)
-        {
-            throw new PveResultException(result, $"Failed to retrieve next free VMID: {result.ReasonPhrase}");
-        }
-
-        var rawData = result.ToData();
-        string rawText = rawData != null ? Convert.ToString(rawData, CultureInfo.InvariantCulture) : null;
-        if (!long.TryParse(rawText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long nextVmId) || nextVmId <= 0)
-        {
-            throw new PveResultException(result, "Proxmox VE returned an invalid next VMID.");
-        }
-
-        return nextVmId;
-    }
-
-    /// <summary>
     /// Clones a QEMU VM or LXC container, automatically allocating a free VMID if omitted
     /// and awaiting the background task completion.
     /// </summary>
+    /// <remarks>
+    /// When <paramref name="newVmId"/> is null, the ID returned by <c>/cluster/nextid</c> is not reserved:
+    /// two parallel clones may receive the same ID.
+    /// </remarks>
     /// <param name="client">The Proxmox VE client.</param>
     /// <param name="node">Source node name.</param>
     /// <param name="vmType">Guest type (Qemu or Lxc).</param>
@@ -60,19 +31,22 @@ public static class CloneHelper
     /// <param name="pool">Optional resource pool to add the cloned guest to.</param>
     /// <param name="targetNode">Optional target node for the clone (must be on shared storage if different from source).</param>
     /// <param name="targetStorage">Optional target storage for full clones.</param>
-    /// <param name="fullClone">If true, creates a full copy of all disks; if false, creates a linked clone; null uses Proxmox VE default.</param>
+    /// <param name="fullClone">If true, creates a full copy of all disks; if false, creates a linked clone (requires source to be a template); null uses Proxmox VE default.</param>
     /// <param name="snapName">Optional snapshot name to clone from.</param>
     /// <param name="format">Target disk format (QEMU only, e.g. "raw", "qcow2", "vmdk").</param>
     /// <param name="bwlimit">Optional I/O bandwidth limit in KiB/s.</param>
     /// <param name="timeout">Timeout in milliseconds to wait for the clone task. Default 300,000 (5 minutes). 0 to not wait.</param>
     /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
     /// <returns>A tuple containing the resolved target VMID and the API Result.</returns>
-    public static async Task<(long NewVmId, Result Result)> CloneAsync(
+    /// <exception cref="InvalidOperationException">Thrown when <paramref name="fullClone"/> is false and the source guest is not a template.</exception>
+    /// <exception cref="TimeoutException">Thrown when the clone task does not finish within <paramref name="timeout"/>.</exception>
+    /// <exception cref="PveResultException">Thrown when the clone task finishes with an error exit status.</exception>
+    public static async Task<(int NewVmId, Result Result)> CloneAsync(
         PveClient client,
         string node,
         VmType vmType,
         long vmId,
-        long? newVmId = null,
+        int? newVmId = null,
         string name = null,
         string description = null,
         string pool = null,
@@ -88,10 +62,6 @@ public static class CloneHelper
         ArgumentNullException.ThrowIfNull(client);
         if (string.IsNullOrWhiteSpace(node)) { throw new ArgumentException("Node cannot be null or empty.", nameof(node)); }
         if (vmId <= 0) { throw new ArgumentOutOfRangeException(nameof(vmId), "VM ID must be greater than zero."); }
-        if (vmType != VmType.Qemu && vmType != VmType.Lxc)
-        {
-            throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType));
-        }
 
         if (vmType == VmType.Lxc && !string.IsNullOrWhiteSpace(format))
         {
@@ -104,16 +74,22 @@ public static class CloneHelper
         }
 
         node = node.Trim();
-        var resolvedVmId = newVmId ?? await GetNextVmIdAsync(client);
-        if (resolvedVmId > int.MaxValue)
+
+        if (fullClone == false)
         {
-            throw new ArgumentOutOfRangeException(nameof(newVmId), $"Target VM ID {resolvedVmId} exceeds Int32 range supported by Proxmox VE clone API.");
+            var config = await client.GetVmConfigAsync(node, vmType, vmId);
+            if (config is { Template: false })
+            {
+                throw new InvalidOperationException($"Cannot create a linked clone of {vmType} {vmId} because it is not a template.");
+            }
         }
+
+        var resolvedVmId = newVmId ?? await client.GetNextVmIdAsync();
 
         var result = vmType switch
         {
             VmType.Qemu => await client.Nodes[node].Qemu[vmId].Clone.CloneVm(
-                newid: (int)resolvedVmId,
+                newid: resolvedVmId,
                 bwlimit: bwlimit,
                 description: description,
                 format: format,
@@ -124,7 +100,7 @@ public static class CloneHelper
                 storage: targetStorage,
                 target: targetNode),
             VmType.Lxc => await client.Nodes[node].Lxc[vmId].Clone.CloneVm(
-                newid: (int)resolvedVmId,
+                newid: resolvedVmId,
                 bwlimit: bwlimit,
                 description: description,
                 full: fullClone,
@@ -136,41 +112,90 @@ public static class CloneHelper
             _ => throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType)),
         };
 
-        if (result.IsSuccessStatusCode && timeout > 0)
-        {
-            await WaitAndVerifyTaskAsync(client, node, vmType, vmId, "Clone", result, wait, timeout);
-        }
+        await client.WaitAndCheckTaskAsync(result, node, vmType, vmId, "Clone", wait, timeout);
 
         return (resolvedVmId, result);
     }
 
     /// <summary>
-    /// Converts a stopped QEMU VM or LXC container into a template.
+    /// Clones a QEMU VM or LXC container by resolving its node and type automatically from its VMID.
+    /// </summary>
+    public static async Task<(int NewVmId, Result Result)> CloneAsync(
+        PveClient client,
+        long vmId,
+        int? newVmId = null,
+        string name = null,
+        string description = null,
+        string pool = null,
+        string targetNode = null,
+        string targetStorage = null,
+        bool? fullClone = null,
+        string snapName = null,
+        string format = null,
+        int? bwlimit = null,
+        long timeout = 300000,
+        int wait = 500)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        var vm = await client.GetVmAsync(vmId);
+        return await CloneAsync(client, vm.Node, vm.VmType, vm.VmId, newVmId, name, description, pool,
+                                targetNode, targetStorage, fullClone, snapName, format, bwlimit, timeout, wait);
+    }
+
+    /// <summary>
+    /// Clones a QEMU VM or LXC container by resolving its node and type automatically from its VMID or name.
+    /// </summary>
+    public static async Task<(int NewVmId, Result Result)> CloneAsync(
+        PveClient client,
+        string vmIdOrName,
+        int? newVmId = null,
+        string name = null,
+        string description = null,
+        string pool = null,
+        string targetNode = null,
+        string targetStorage = null,
+        bool? fullClone = null,
+        string snapName = null,
+        string format = null,
+        int? bwlimit = null,
+        long timeout = 300000,
+        int wait = 500)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        var vm = await client.GetVmAsync(vmIdOrName);
+        return await CloneAsync(client, vm.Node, vm.VmType, vm.VmId, newVmId, name, description, pool,
+                                targetNode, targetStorage, fullClone, snapName, format, bwlimit, timeout, wait);
+    }
+
+    /// <summary>
+    /// Converts a QEMU VM or LXC container into a template, optionally stopping it first if running.
     /// </summary>
     /// <param name="client">The Proxmox VE client.</param>
     /// <param name="node">Node name.</param>
     /// <param name="vmType">Guest type (Qemu or Lxc).</param>
     /// <param name="vmId">VM or container ID.</param>
     /// <param name="disk">Optional specific disk slot to convert (QEMU only).</param>
+    /// <param name="stopIfRunning">Stop the guest before converting if it is running or paused. Default true.</param>
     /// <param name="timeout">Timeout in milliseconds to wait if a background task UPID is returned. Default 60,000. 0 to not wait.</param>
+    /// <param name="stopTimeout">Timeout in milliseconds to wait for the stop task if running. Default 120,000 (2 minutes).</param>
     /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
-    /// <returns>The Result of the template conversion operation.</returns>
+    /// <returns>The Result of the template conversion (or stop, if stopping failed).</returns>
+    /// <exception cref="TimeoutException">Thrown when the stop or template task does not finish within timeout.</exception>
+    /// <exception cref="PveResultException">Thrown when the stop or template task finishes with an error exit status.</exception>
     public static async Task<Result> ConvertToTemplateAsync(
         PveClient client,
         string node,
         VmType vmType,
         long vmId,
         string disk = null,
+        bool stopIfRunning = true,
         long timeout = 60000,
+        long stopTimeout = 120000,
         int wait = 500)
     {
         ArgumentNullException.ThrowIfNull(client);
         if (string.IsNullOrWhiteSpace(node)) { throw new ArgumentException("Node cannot be null or empty.", nameof(node)); }
         if (vmId <= 0) { throw new ArgumentOutOfRangeException(nameof(vmId), "VM ID must be greater than zero."); }
-        if (vmType != VmType.Qemu && vmType != VmType.Lxc)
-        {
-            throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType));
-        }
 
         if (vmType == VmType.Lxc && !string.IsNullOrWhiteSpace(disk))
         {
@@ -179,6 +204,21 @@ public static class CloneHelper
 
         node = node.Trim();
 
+        if (stopIfRunning)
+        {
+            var status = await client.GetVmStatusAsync(node, vmType, vmId);
+            if (status != null && (status.IsRunning || status.IsPaused))
+            {
+                var stopResult = await VmHelper.ChangeStatusVmAsync(client, node, vmType, vmId, VmStatus.Stop);
+                if (!stopResult.IsSuccessStatusCode)
+                {
+                    return stopResult;
+                }
+
+                await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout);
+            }
+        }
+
         var result = vmType switch
         {
             VmType.Qemu => await client.Nodes[node].Qemu[vmId].Template.Template(disk),
@@ -186,41 +226,42 @@ public static class CloneHelper
             _ => throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType)),
         };
 
-        if (result.IsSuccessStatusCode && timeout > 0)
-        {
-            await WaitAndVerifyTaskAsync(client, node, vmType, vmId, "Convert to template", result, wait, timeout);
-        }
+        await client.WaitAndCheckTaskAsync(result, node, vmType, vmId, "Convert to template", wait, timeout);
 
         return result;
     }
 
-    private static async Task WaitAndVerifyTaskAsync(
+    /// <summary>
+    /// Converts a QEMU VM or LXC container into a template by resolving its node and type automatically from its VMID.
+    /// </summary>
+    public static async Task<Result> ConvertToTemplateAsync(
         PveClient client,
-        string node,
-        VmType vmType,
         long vmId,
-        string operation,
-        Result result,
-        int wait,
-        long timeout)
+        string disk = null,
+        bool stopIfRunning = true,
+        long timeout = 60000,
+        long stopTimeout = 120000,
+        int wait = 500)
     {
-        var upid = PveClientBase.GetTaskFromResult(result);
-        if (string.IsNullOrEmpty(upid))
-        {
-            return;
-        }
+        ArgumentNullException.ThrowIfNull(client);
+        var vm = await client.GetVmAsync(vmId);
+        return await ConvertToTemplateAsync(client, vm.Node, vm.VmType, vm.VmId, disk, stopIfRunning, timeout, stopTimeout, wait);
+    }
 
-        var finished = await client.WaitForTaskToFinishAsync(result, wait, timeout);
-        if (!finished)
-        {
-            throw new TimeoutException($"Timed out waiting {timeout}ms for {operation.ToLowerInvariant()} task of {vmType} {vmId} on node '{node}' to finish.");
-        }
-
-        var exitStatus = await client.GetExitStatusTaskAsync(upid);
-        if (!string.Equals(exitStatus, "OK", StringComparison.OrdinalIgnoreCase) &&
-            !(exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false))
-        {
-            throw new PveResultException(result, $"{operation} task for {vmType} {vmId} failed with exit status: {exitStatus}");
-        }
+    /// <summary>
+    /// Converts a QEMU VM or LXC container into a template by resolving its node and type automatically from its VMID or name.
+    /// </summary>
+    public static async Task<Result> ConvertToTemplateAsync(
+        PveClient client,
+        string vmIdOrName,
+        string disk = null,
+        bool stopIfRunning = true,
+        long timeout = 60000,
+        long stopTimeout = 120000,
+        int wait = 500)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        var vm = await client.GetVmAsync(vmIdOrName);
+        return await ConvertToTemplateAsync(client, vm.Node, vm.VmType, vm.VmId, disk, stopIfRunning, timeout, stopTimeout, wait);
     }
 }
