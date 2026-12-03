@@ -7,7 +7,6 @@ using System.ComponentModel;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Cluster;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Vm;
 using Corsinvest.ProxmoxVE.Api.Shared.Utils;
-using Microsoft.Extensions.Logging;
 
 namespace Corsinvest.ProxmoxVE.Api.Extension.Utils;
 
@@ -354,18 +353,7 @@ public static class VmHelper
                     return stopResult;
                 }
 
-                var stopUpid = PveClientBase.GetTaskFromResult(stopResult)
-                                ?? throw new PveResultException(stopResult, $"Stop of {vmType} {vmId} returned no task to wait for");
-                if (!await client.WaitForTaskToFinishAsync(stopUpid, wait, stopTimeout))
-                {
-                    throw new TimeoutException($"Timed out waiting {stopTimeout}ms for {vmType} {vmId} on node '{node}' to stop.");
-                }
-
-                var stopExitStatus = await client.GetExitStatusTaskAsync(stopUpid);
-                if (!string.Equals(stopExitStatus, "OK", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new PveResultException(stopResult, $"Stop task for {vmType} {vmId} failed with exit status: {stopExitStatus}");
-                }
+                await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout);
             }
         }
 
@@ -382,40 +370,7 @@ public static class VmHelper
             _ => throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType)),
         };
 
-        if (destroyResult.IsSuccessStatusCode && timeout > 0)
-        {
-            var upid = PveClientBase.GetTaskFromResult(destroyResult)
-                        ?? throw new PveResultException(destroyResult, $"Destroy of {vmType} {vmId} returned no task to wait for");
-            if (!await client.WaitForTaskToFinishAsync(upid, wait, timeout))
-            {
-                throw new TimeoutException($"Timed out waiting {timeout}ms for destroy task of {vmType} {vmId} on node '{node}' to finish.");
-            }
-
-            var exitStatus = await client.GetExitStatusTaskAsync(upid);
-            if (!string.Equals(exitStatus, "OK", StringComparison.OrdinalIgnoreCase) &&
-                !(exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false))
-            {
-                throw new PveResultException(destroyResult, $"Destroy task for {vmType} {vmId} failed with exit status: {exitStatus}");
-            }
-
-            try
-            {
-                var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
-                var logger = client.LoggerFactory.CreateLogger(typeof(VmHelper));
-                foreach (var line in logLines)
-                {
-                    if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
-                        line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase))
-                    {
-                        logger.LogWarning("VM {VmId} destroy completed with warning: {Line}", vmId, line);
-                    }
-                }
-            }
-            catch
-            {
-                // Ignore task log read failures
-            }
-        }
+        await client.WaitAndCheckTaskAsync(destroyResult, node, vmType, vmId, "Destroy", wait, timeout);
 
         return destroyResult;
     }
