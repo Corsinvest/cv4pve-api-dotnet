@@ -55,8 +55,20 @@ public class NodeCephMon : ModelBase
     public string CephVersion { get; set; }
 
     /// <summary>
-    /// Service
+    /// Set if a ceph-mon@&lt;id&gt; systemd unit is enabled on the hosting node.
     /// </summary>
     [JsonProperty("service")]
-    public int? Service { get; set; }
+    public bool? Service { get; set; }
+
+    /// <summary>
+    /// Short Ceph version string of the monitor daemon (e.g. '19.2.0').
+    /// </summary>
+    [JsonProperty("ceph_version_short")]
+    public string CephVersionShort { get; set; }
+
+    /// <summary>
+    /// Set when the monitor's data directory exists on this node.
+    /// </summary>
+    [JsonProperty("direxists")]
+    public bool? DirExists { get; set; }
 }

@@ -344,6 +344,18 @@ public class ClusterResource : ModelBase, IClusterResourceNode, IClusterResource
     [JsonProperty("zone-type")]
     public string ZoneType { get; set; }
 
+    /// <summary>
+    /// Random identifier of the guest, kept across restores and migrations and independent of the VMID (for types 'qemu' and 'lxc'). Requires PVE 9.3+.
+    /// </summary>
+    [JsonProperty("uid")]
+    public string Uid { get; set; }
+
+    /// <summary>
+    /// Time the guest was registered in this cluster, for example by creation, a restore to a free VMID, or a migration from another cluster, in milliseconds since the UNIX epoch (for types 'qemu' and 'lxc'). Requires PVE 9.3+.
+    /// </summary>
+    [JsonProperty("rtime")]
+    public long? RegistrationTime { get; set; }
+
     [OnDeserialized]
     internal void OnSerializedMethod(StreamingContext context) => this.EnrichData();
 }

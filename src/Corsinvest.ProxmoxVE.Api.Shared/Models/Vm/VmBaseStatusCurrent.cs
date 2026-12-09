@@ -229,6 +229,12 @@ public class VmBaseStatusCurrent : ModelBase, IVmBase, INetIO, IDisk, IMemory, I
     public double PressureMemoryFull { get; set; }
 
     /// <summary>
+    /// Random identifier of the guest, kept across restores and migrations and independent of the VMID. Requires PVE 9.3+.
+    /// </summary>
+    [JsonProperty("uid")]
+    public string Uid { get; set; }
+
+    /// <summary>
     /// Serialized Method
     /// </summary>
     protected void OnSerializedMethodBase()

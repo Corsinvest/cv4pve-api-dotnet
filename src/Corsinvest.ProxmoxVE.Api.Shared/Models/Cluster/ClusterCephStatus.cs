@@ -2227,8 +2227,9 @@ public class ClusterCephStatus : ModelBase
         [JsonProperty("priority")]
         public int Priority { get; set; }
 
+        // a string "{}" up to Ceph 19, an array from Ceph 20
         [JsonProperty("crush_location")]
-        public string CrushLocation { get; set; }
+        public object CrushLocation { get; set; }
 
         [JsonProperty("addr")]
         public string Addr { get; set; }

@@ -65,4 +65,10 @@ public class ClusterJobRealmSync : ModelBase
     /// </summary>
     [JsonProperty("scope")]
     public string Scope { get; set; }
+
+    /// <summary>
+    /// Job type
+    /// </summary>
+    [JsonProperty("type")]
+    public string Type { get; set; }
 }

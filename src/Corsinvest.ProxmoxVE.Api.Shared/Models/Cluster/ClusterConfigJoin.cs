@@ -37,6 +37,12 @@ public class ClusterConfigJoin : ModelBase
     public ClusterConfigTotem Totem { get; set; }
 
     /// <summary>
+    /// The highest Proxmox VE manager version of all cluster nodes.
+    /// </summary>
+    [JsonProperty("pve-version")]
+    public string PveVersion { get; set; }
+
+    /// <summary>
     /// Node
     /// </summary>
     public class Node : ClusterConfigNode

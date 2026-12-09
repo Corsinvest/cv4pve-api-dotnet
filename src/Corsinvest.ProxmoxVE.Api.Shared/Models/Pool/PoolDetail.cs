@@ -20,6 +20,12 @@ public class PoolDetail : ModelBase
     public string Comment { get; set; }
 
     /// <summary>
+    /// Pool id
+    /// </summary>
+    [JsonProperty("poolid")]
+    public string PoolId { get; set; }
+
+    /// <summary>
     /// Id
     /// </summary>
     [JsonProperty("members")]

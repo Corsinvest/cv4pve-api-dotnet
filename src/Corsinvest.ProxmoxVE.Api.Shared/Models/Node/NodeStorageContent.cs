@@ -115,6 +115,18 @@ public class NodeStorageContent : ModelBase
     public bool Protected { get; set; }
 
     /// <summary>
+    /// Volume type, for volumes of VMs and containers (vm-vol, vm-state, ct-vol). Requires PVE 9.3+.
+    /// </summary>
+    [JsonProperty("vtype")]
+    public string VolumeType { get; set; }
+
+    /// <summary>
+    /// Guest type of a backup (qemu or lxc)
+    /// </summary>
+    [JsonProperty("subtype")]
+    public string Subtype { get; set; }
+
+    /// <summary>
     /// Verified
     /// </summary>
     [JsonIgnore]

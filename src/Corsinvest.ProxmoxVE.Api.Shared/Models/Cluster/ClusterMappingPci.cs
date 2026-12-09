@@ -35,4 +35,16 @@ public class ClusterMappingPci : ModelBase
     /// </summary>
     [JsonProperty("checks")]
     public IEnumerable<object> Checks { get; set; } = [];
+
+    /// <summary>
+    /// Mapping type
+    /// </summary>
+    [JsonProperty("type")]
+    public string Type { get; set; }
+
+    /// <summary>
+    /// Digest
+    /// </summary>
+    [JsonProperty("digest")]
+    public string Digest { get; set; }
 }

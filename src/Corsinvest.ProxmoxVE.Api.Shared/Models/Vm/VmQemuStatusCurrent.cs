@@ -77,6 +77,12 @@ public class VmQemuStatusCurrent : VmBaseStatusCurrent
     public long Balloon { get; set; }
 
     /// <summary>
+    /// Free memory reported by the guest balloon driver (bytes)
+    /// </summary>
+    [JsonProperty("freemem")]
+    public long? FreeMemory { get; set; }
+
+    /// <summary>
     /// Balloon info
     /// </summary>
     [JsonProperty("ballooninfo")]

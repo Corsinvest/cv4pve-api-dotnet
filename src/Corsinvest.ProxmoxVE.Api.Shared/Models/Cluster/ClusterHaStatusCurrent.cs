@@ -89,4 +89,16 @@ public class ClusterHaStatusCurrent : ModelBase
     /// </summary>
     [JsonProperty("failback")]
     public bool Failback { get; set; }
+
+    /// <summary>
+    /// For type 'fencing'. Whether HA is armed, on standby, disarming or disarmed.
+    /// </summary>
+    [JsonProperty("armed-state")]
+    public string ArmedState { get; set; }
+
+    /// <summary>
+    /// HA resource may be migrated during automatic rebalancing.
+    /// </summary>
+    [JsonProperty("auto-rebalance")]
+    public bool AutoRebalance { get; set; }
 }

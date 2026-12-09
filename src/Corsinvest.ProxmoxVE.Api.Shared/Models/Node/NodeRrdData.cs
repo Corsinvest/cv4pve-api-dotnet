@@ -166,6 +166,18 @@ public class NodeRrdData : ModelBase, ICpu, INetIO, IMemory, IPressureInfo
     [JsonProperty("pressurememoryfull")]
     public double PressureMemoryFull { get; set; }
 
+    /// <summary>
+    /// Available memory (bytes). Requires PVE 9.0+.
+    /// </summary>
+    [JsonProperty("memavailable")]
+    public double MemoryAvailable { get; set; }
+
+    /// <summary>
+    /// Size of the ZFS ARC (bytes). Requires PVE 9.0+.
+    /// </summary>
+    [JsonProperty("arcsize")]
+    public double ArcSize { get; set; }
+
     [OnDeserialized]
     internal void OnSerializedMethod(StreamingContext context)
     {

@@ -55,6 +55,12 @@ public class ClusterConfigTotem : ModelBase
     public string Version { get; set; }
 
     /// <summary>
+    /// Token coefficient
+    /// </summary>
+    [JsonProperty("token_coefficient")]
+    public string TokenCoefficient { get; set; }
+
+    /// <summary>
     /// Interface
     /// </summary>
     public class Interface

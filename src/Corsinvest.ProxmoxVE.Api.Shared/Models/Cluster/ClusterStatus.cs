@@ -83,4 +83,10 @@ public class ClusterStatus : ModelBase
     /// </summary>
     [JsonProperty("expected_votes")]
     public int? ExpectedVotes { get; set; }
+
+    /// <summary>
+    /// Random identifier of the cluster. A standalone node reports its own identifier on its node entry. Requires PVE 9.3+.
+    /// </summary>
+    [JsonProperty("cluster-id")]
+    public string ClusterId { get; set; }
 }

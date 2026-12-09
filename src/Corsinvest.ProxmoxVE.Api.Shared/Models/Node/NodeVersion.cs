@@ -37,6 +37,12 @@ public class NodeVersion : ModelBase
     public string Console { get; set; }
 
     /// <summary>
+    /// A string generated from UI package versions, to detect changes.
+    /// </summary>
+    [JsonProperty("ui-version")]
+    public string UiVersion { get; set; }
+
+    /// <summary>
     /// Is equal
     /// </summary>
     /// <param name="version"></param>

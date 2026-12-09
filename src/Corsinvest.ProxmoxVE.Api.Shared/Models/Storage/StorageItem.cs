@@ -133,4 +133,34 @@ public class StorageItem : ModelBase, IPoolItem
     /// </summary>
     [JsonProperty("preallocation")]
     public string Preallocation { get; set; }
+
+    /// <summary>
+    /// Priority
+    /// </summary>
+    [JsonProperty("priority")]
+    public int? Priority { get; set; }
+
+    /// <summary>
+    /// LVM volume group name (lvm)
+    /// </summary>
+    [JsonProperty("vgname")]
+    public string VgName { get; set; }
+
+    /// <summary>
+    /// CephFS file system name (cephfs)
+    /// </summary>
+    [JsonProperty("fs-name")]
+    public string FsName { get; set; }
+
+    /// <summary>
+    /// Mount CephFS through FUSE (cephfs)
+    /// </summary>
+    [JsonProperty("fuse")]
+    public bool? Fuse { get; set; }
+
+    /// <summary>
+    /// Assume the directory is an externally managed mountpoint: 'yes' or a path (dir, btrfs)
+    /// </summary>
+    [JsonProperty("is_mountpoint")]
+    public string IsMountpoint { get; set; }
 }

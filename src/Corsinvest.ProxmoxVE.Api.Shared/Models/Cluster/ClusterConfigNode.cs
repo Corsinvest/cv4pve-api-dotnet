@@ -35,4 +35,10 @@ public class ClusterConfigNode : ModelBase
     /// </summary>
     [JsonProperty("node")]
     public string Node { get; set; }
+
+    /// <summary>
+    /// Address of link 0
+    /// </summary>
+    [JsonProperty("ring0_addr")]
+    public string Ring0Address { get; set; }
 }
