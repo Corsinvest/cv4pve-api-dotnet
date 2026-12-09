@@ -219,4 +219,10 @@ public class NodeTask : ModelBase, IStatusItem, INodeItem
     /// </summary>
     [JsonProperty("pstart")]
     public long Pstart { get; set; }
+
+    /// <summary>
+    /// Saved
+    /// </summary>
+    [JsonProperty("saved")]
+    public string Saved { get; set; }
 }

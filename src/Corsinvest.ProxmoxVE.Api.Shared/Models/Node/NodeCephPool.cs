@@ -101,4 +101,16 @@ public class NodeCephPool : ModelBase
     /// </summary>
     [JsonProperty("target_size_ratio")]
     public double? TargetSizeRatio { get; set; }
+
+    /// <summary>
+    /// Application tags attached to the pool (mapping of application name to its metadata object).
+    /// </summary>
+    [JsonProperty("application_metadata")]
+    public IDictionary<string, object> ApplicationMetadata { get; set; }
+
+    /// <summary>
+    /// Raw pg_autoscaler status object for this pool; shape varies between Ceph releases.
+    /// </summary>
+    [JsonProperty("autoscale_status")]
+    public IDictionary<string, object> AutoscaleStatus { get; set; }
 }

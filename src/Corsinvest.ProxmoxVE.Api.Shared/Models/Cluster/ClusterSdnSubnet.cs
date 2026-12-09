@@ -59,4 +59,40 @@ public class ClusterSdnSubnet : ModelBase
     /// </summary>
     [JsonProperty("digest")]
     public string Digest { get; set; }
+
+    /// <summary>
+    /// Subnet id (zone-network-mask)
+    /// </summary>
+    [JsonProperty("id")]
+    public string Id { get; set; }
+
+    /// <summary>
+    /// Subnet in CIDR notation
+    /// </summary>
+    [JsonProperty("cidr")]
+    public string Cidr { get; set; }
+
+    /// <summary>
+    /// Network address
+    /// </summary>
+    [JsonProperty("network")]
+    public string Network { get; set; }
+
+    /// <summary>
+    /// Network mask length
+    /// </summary>
+    [JsonProperty("mask")]
+    public string Mask { get; set; }
+
+    /// <summary>
+    /// Zone of the VNet
+    /// </summary>
+    [JsonProperty("zone")]
+    public string Zone { get; set; }
+
+    /// <summary>
+    /// DHCP ranges
+    /// </summary>
+    [JsonProperty("dhcp-range")]
+    public IEnumerable<object> DhcpRange { get; set; } = [];
 }

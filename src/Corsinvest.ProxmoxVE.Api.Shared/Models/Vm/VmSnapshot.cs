@@ -60,4 +60,16 @@ public class VmSnapshot : ModelBase
     /// </summary>
     [JsonProperty("vmstate")]
     public bool VmStatus { get; set; }
+
+    /// <summary>
+    /// Whether the guest is running (only on the "current" entry)
+    /// </summary>
+    [JsonProperty("running")]
+    public bool Running { get; set; }
+
+    /// <summary>
+    /// Digest
+    /// </summary>
+    [JsonProperty("digest")]
+    public string Digest { get; set; }
 }

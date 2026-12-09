@@ -353,7 +353,7 @@ public static class ModelsExtensionsAutoGen
     /// <param name="item"></param>
     /// <param name="poolid"></param>
     /// <param name="type">
-    ///   Enum: qemu,lxc,storage</param>
+    ///   Enum: qemu,lxc,storage,network</param>
     /// <returns></returns>
     public static async Task<IEnumerable<Corsinvest.ProxmoxVE.Api.Shared.Models.Pool.PoolItem>> GetAsync(this Corsinvest.ProxmoxVE.Api.PveClient.PvePools item, string poolid = null, string type = null)
         => (await item.Index(poolid, type)).ToModel<IEnumerable<Corsinvest.ProxmoxVE.Api.Shared.Models.Pool.PoolItem>>();
@@ -653,7 +653,7 @@ public static class ModelsExtensionsAutoGen
     /// </summary>
     /// <param name="item"></param>
     /// <param name="type">Only list storage of specific type
-    ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,pbs,rbd,zfs,zfspool</param>
+    ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,nvmeof,pbs,rbd,zfs,zfspool</param>
     /// <returns></returns>
     public static async Task<IEnumerable<Corsinvest.ProxmoxVE.Api.Shared.Models.Storage.StorageItem>> GetAsync(this Corsinvest.ProxmoxVE.Api.PveClient.PveStorage item, string type = null)
         => (await item.Index(type)).ToModel<IEnumerable<Corsinvest.ProxmoxVE.Api.Shared.Models.Storage.StorageItem>>();
@@ -943,7 +943,7 @@ public static class ModelsExtensionsAutoGen
     /// </summary>
     /// <param name="item"></param>
     /// <param name="type">
-    ///   Enum: qemu,lxc,storage</param>
+    ///   Enum: qemu,lxc,storage,network</param>
     /// <returns></returns>
     public static async Task<Corsinvest.ProxmoxVE.Api.Shared.Models.Pool.PoolDetail> GetAsync(this Corsinvest.ProxmoxVE.Api.PveClient.PvePools.PvePoolidItem item, string type = null)
         => (await item.ReadPool(type)).ToModel<Corsinvest.ProxmoxVE.Api.Shared.Models.Pool.PoolDetail>();

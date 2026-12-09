@@ -191,6 +191,10 @@ public abstract class NodeVmBase : ModelBase, IVmBase, ICpu, INetIO, IMemory, ID
     [JsonProperty("pressurecpusome")]
     public double PressureCpuSome { get; set; }
 
+    /// <summary>PSI CPU pressure (full). Requires PVE 9.0+.</summary>
+    [JsonProperty("pressurecpufull")]
+    public double PressureCpuFull { get; set; }
+
     /// <summary>PSI I/O pressure (some). Requires PVE 9.0+.</summary>
     [JsonProperty("pressureiosome")]
     public double PressureIoSome { get; set; }

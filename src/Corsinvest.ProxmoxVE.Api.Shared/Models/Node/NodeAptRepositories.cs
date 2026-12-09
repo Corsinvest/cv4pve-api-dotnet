@@ -37,6 +37,12 @@ public class NodeAptRepositories : ModelBase
     public List<Info> Infos { get; set; }
 
     /// <summary>
+    /// Common digest of all files.
+    /// </summary>
+    [JsonProperty("digest")]
+    public string Digest { get; set; }
+
+    /// <summary>
     /// Repository file
     /// </summary>
     public class File

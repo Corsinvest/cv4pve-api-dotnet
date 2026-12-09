@@ -23,4 +23,16 @@ public class ClusterSdnDns : ModelBase
     /// </summary>
     [JsonProperty("type")]
     public string Type { get; set; }
+
+    /// <summary>
+    /// URL of the DNS server API
+    /// </summary>
+    [JsonProperty("url")]
+    public string Url { get; set; }
+
+    /// <summary>
+    /// Digest
+    /// </summary>
+    [JsonProperty("digest")]
+    public string Digest { get; set; }
 }

@@ -23,4 +23,10 @@ public class ClusterSdnIpam : ModelBase
     /// </summary>
     [JsonProperty("type")]
     public string Type { get; set; }
+
+    /// <summary>
+    /// Digest
+    /// </summary>
+    [JsonProperty("digest")]
+    public string Digest { get; set; }
 }

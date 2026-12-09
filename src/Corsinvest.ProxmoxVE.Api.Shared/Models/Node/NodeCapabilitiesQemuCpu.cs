@@ -29,4 +29,10 @@ public class NodeCapabilitiesQemuCpu
     /// </summary>
     [JsonProperty("custom")]
     public int Custom { get; set; }
+
+    /// <summary>
+    /// True for PVE-internal abstract profiles like x86-64-v2, -v3, -v4. These do not correspond to a QEMU CPU type and cannot be used as a custom model's 'reported-model'.
+    /// </summary>
+    [JsonProperty("abstract")]
+    public bool Abstract { get; set; }
 }

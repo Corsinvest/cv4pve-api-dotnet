@@ -27,6 +27,11 @@ public class PveClient : PveClientBase
     public PveClient(string host, int port = 8006, HttpClient? httpClient = null) : base(host, port, httpClient)
         => _client = this;
 
+    private PveAccess _access;
+    /// <summary>
+    /// Access
+    /// </summary>
+    public PveAccess Access => _access ??= new(_client);
     private PveCluster _cluster;
     /// <summary>
     /// Cluster
@@ -37,26 +42,1034 @@ public class PveClient : PveClientBase
     /// Nodes
     /// </summary>
     public PveNodes Nodes => _nodes ??= new(_client);
-    private PveStorage _storage;
+    private PvePlugins _plugins;
     /// <summary>
-    /// Storage
+    /// Plugins
     /// </summary>
-    public PveStorage Storage => _storage ??= new(_client);
-    private PveAccess _access;
-    /// <summary>
-    /// Access
-    /// </summary>
-    public PveAccess Access => _access ??= new(_client);
+    public PvePlugins Plugins => _plugins ??= new(_client);
     private PvePools _pools;
     /// <summary>
     /// Pools
     /// </summary>
     public PvePools Pools => _pools ??= new(_client);
+    private PveStorage _storage;
+    /// <summary>
+    /// Storage
+    /// </summary>
+    public PveStorage Storage => _storage ??= new(_client);
     private PveVersion _version;
     /// <summary>
     /// Version
     /// </summary>
     public PveVersion Version => _version ??= new(_client);
+    /// <summary>
+    /// Access
+    /// </summary>
+    public class PveAccess
+    {
+        private readonly PveClient _client;
+
+        internal PveAccess(PveClient client) { _client = client; }
+        private PveUsers _users;
+        /// <summary>
+        /// Users
+        /// </summary>
+        public PveUsers Users => _users ??= new(_client);
+        private PveGroups _groups;
+        /// <summary>
+        /// Groups
+        /// </summary>
+        public PveGroups Groups => _groups ??= new(_client);
+        private PveRoles _roles;
+        /// <summary>
+        /// Roles
+        /// </summary>
+        public PveRoles Roles => _roles ??= new(_client);
+        private PveAcl _acl;
+        /// <summary>
+        /// Acl
+        /// </summary>
+        public PveAcl Acl => _acl ??= new(_client);
+        private PveDomains _domains;
+        /// <summary>
+        /// Domains
+        /// </summary>
+        public PveDomains Domains => _domains ??= new(_client);
+        private PveOpenid _openid;
+        /// <summary>
+        /// Openid
+        /// </summary>
+        public PveOpenid Openid => _openid ??= new(_client);
+        private PveTfa _tfa;
+        /// <summary>
+        /// Tfa
+        /// </summary>
+        public PveTfa Tfa => _tfa ??= new(_client);
+        private PveTicket _ticket;
+        /// <summary>
+        /// Ticket
+        /// </summary>
+        public PveTicket Ticket => _ticket ??= new(_client);
+        private PveVncticket _vncticket;
+        /// <summary>
+        /// Vncticket
+        /// </summary>
+        public PveVncticket Vncticket => _vncticket ??= new(_client);
+        private PvePassword _password;
+        /// <summary>
+        /// Password
+        /// </summary>
+        public PvePassword Password => _password ??= new(_client);
+        private PvePermissions _permissions;
+        /// <summary>
+        /// Permissions
+        /// </summary>
+        public PvePermissions Permissions => _permissions ??= new(_client);
+        /// <summary>
+        /// Users
+        /// </summary>
+        public class PveUsers
+        {
+            private readonly PveClient _client;
+
+            internal PveUsers(PveClient client) { _client = client; }
+            /// <summary>
+            /// UseridItem
+            /// </summary>
+            public PveUseridItem this[object userid] => new(_client, userid);
+            /// <summary>
+            /// UseridItem
+            /// </summary>
+            public class PveUseridItem
+            {
+                private readonly PveClient _client;
+                private readonly object _userid;
+                internal PveUseridItem(PveClient client, object userid) { _client = client; _userid = userid; }
+                private PveTfa _tfa;
+                /// <summary>
+                /// Tfa
+                /// </summary>
+                public PveTfa Tfa => _tfa ??= new(_client, _userid);
+                private PveUnlockTfa _unlockTfa;
+                /// <summary>
+                /// UnlockTfa
+                /// </summary>
+                public PveUnlockTfa UnlockTfa => _unlockTfa ??= new(_client, _userid);
+                private PveToken _token;
+                /// <summary>
+                /// Token
+                /// </summary>
+                public PveToken Token => _token ??= new(_client, _userid);
+                /// <summary>
+                /// Tfa
+                /// </summary>
+                public class PveTfa
+                {
+                    private readonly PveClient _client;
+                    private readonly object _userid;
+                    internal PveTfa(PveClient client, object userid) { _client = client; _userid = userid; }
+                    /// <summary>
+                    /// Get user TFA types (Personal and Realm).
+                    /// </summary>
+                    /// <param name="multiple">Request all entries as an array.</param>
+                    /// <returns></returns>
+                    public async Task<Result> ReadUserTfaType(bool? multiple = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("multiple", multiple);
+                        return await _client.GetAsync($"/access/users/{_userid}/tfa", parameters);
+                    }
+                }
+                /// <summary>
+                /// UnlockTfa
+                /// </summary>
+                public class PveUnlockTfa
+                {
+                    private readonly PveClient _client;
+                    private readonly object _userid;
+                    internal PveUnlockTfa(PveClient client, object userid) { _client = client; _userid = userid; }
+                    /// <summary>
+                    /// Unlock a user's TFA authentication.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> UnlockTfa() { return await _client.SetAsync($"/access/users/{_userid}/unlock-tfa"); }
+                }
+                /// <summary>
+                /// Token
+                /// </summary>
+                public class PveToken
+                {
+                    private readonly PveClient _client;
+                    private readonly object _userid;
+                    internal PveToken(PveClient client, object userid) { _client = client; _userid = userid; }
+                    /// <summary>
+                    /// TokenidItem
+                    /// </summary>
+                    public PveTokenidItem this[object tokenid] => new(_client, _userid, tokenid);
+                    /// <summary>
+                    /// TokenidItem
+                    /// </summary>
+                    public class PveTokenidItem
+                    {
+                        private readonly PveClient _client;
+                        private readonly object _userid;
+                        private readonly object _tokenid;
+                        internal PveTokenidItem(PveClient client, object userid, object tokenid)
+                        {
+                            _client = client; _userid = userid;
+                            _tokenid = tokenid;
+                        }
+                        /// <summary>
+                        /// Remove API token for a specific user.
+                        /// </summary>
+                        /// <returns></returns>
+                        public async Task<Result> RemoveToken() { return await _client.DeleteAsync($"/access/users/{_userid}/token/{_tokenid}"); }
+                        /// <summary>
+                        /// Get specific API token information.
+                        /// </summary>
+                        /// <returns></returns>
+                        public async Task<Result> ReadToken() { return await _client.GetAsync($"/access/users/{_userid}/token/{_tokenid}"); }
+                        /// <summary>
+                        /// Generate a new API token for a specific user. NOTE: returns API token value, which needs to be stored as it cannot be retrieved afterwards!
+                        /// </summary>
+                        /// <param name="comment"></param>
+                        /// <param name="expire">API token expiration date (seconds since epoch). '0' means no expiration date, or the maximum lifetime if the datacenter token policy sets 'default-to-max-lifetime'.</param>
+                        /// <param name="privsep">Restrict API token privileges with separate ACLs (default), or give full privileges of corresponding user.</param>
+                        /// <returns></returns>
+                        public async Task<Result> GenerateToken(string comment = null, int? expire = null, bool? privsep = null)
+                        {
+                            var parameters = new Dictionary<string, object>();
+                            parameters.Add("comment", comment);
+                            parameters.Add("expire", expire);
+                            parameters.Add("privsep", privsep);
+                            return await _client.CreateAsync($"/access/users/{_userid}/token/{_tokenid}", parameters);
+                        }
+                        /// <summary>
+                        /// Update API token for a specific user. NOTE: when 'regenerate' is set, the returned token value needs to be stored as it cannot be retrieved afterwards!
+                        /// </summary>
+                        /// <param name="comment"></param>
+                        /// <param name="delete">A list of settings you want to delete.</param>
+                        /// <param name="expire">API token expiration date (seconds since epoch). '0' means no expiration date.</param>
+                        /// <param name="privsep">Restrict API token privileges with separate ACLs (default), or give full privileges of corresponding user.</param>
+                        /// <param name="regenerate">Regenerate the token's secret value. All users of the previous secret will lose access after this operation.</param>
+                        /// <returns></returns>
+                        public async Task<Result> UpdateTokenInfo(string comment = null, string delete = null, int? expire = null, bool? privsep = null, bool? regenerate = null)
+                        {
+                            var parameters = new Dictionary<string, object>();
+                            parameters.Add("comment", comment);
+                            parameters.Add("delete", delete);
+                            parameters.Add("expire", expire);
+                            parameters.Add("privsep", privsep);
+                            parameters.Add("regenerate", regenerate);
+                            return await _client.SetAsync($"/access/users/{_userid}/token/{_tokenid}", parameters);
+                        }
+                    }
+                    /// <summary>
+                    /// Get user API tokens.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> TokenIndex() { return await _client.GetAsync($"/access/users/{_userid}/token"); }
+                }
+                /// <summary>
+                /// Delete user.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> DeleteUser() { return await _client.DeleteAsync($"/access/users/{_userid}"); }
+                /// <summary>
+                /// Get user configuration.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> ReadUser() { return await _client.GetAsync($"/access/users/{_userid}"); }
+                /// <summary>
+                /// Update user configuration.
+                /// </summary>
+                /// <param name="append"></param>
+                /// <param name="comment"></param>
+                /// <param name="email"></param>
+                /// <param name="enable">Enable the account (default). You can set this to '0' to disable the account</param>
+                /// <param name="expire">Account expiration date (seconds since epoch). '0' means no expiration date.</param>
+                /// <param name="firstname"></param>
+                /// <param name="groups"></param>
+                /// <param name="keys">Keys for two factor auth (yubico).</param>
+                /// <param name="lastname"></param>
+                /// <returns></returns>
+                public async Task<Result> UpdateUser(bool? append = null, string comment = null, string email = null, bool? enable = null, int? expire = null, string firstname = null, string groups = null, string keys = null, string lastname = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("append", append);
+                    parameters.Add("comment", comment);
+                    parameters.Add("email", email);
+                    parameters.Add("enable", enable);
+                    parameters.Add("expire", expire);
+                    parameters.Add("firstname", firstname);
+                    parameters.Add("groups", groups);
+                    parameters.Add("keys", keys);
+                    parameters.Add("lastname", lastname);
+                    return await _client.SetAsync($"/access/users/{_userid}", parameters);
+                }
+            }
+            /// <summary>
+            /// User index.
+            /// </summary>
+            /// <param name="enabled">Optional filter for enable property.</param>
+            /// <param name="full">Include group and token information.</param>
+            /// <returns></returns>
+            public async Task<Result> Index(bool? enabled = null, bool? full = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("enabled", enabled);
+                parameters.Add("full", full);
+                return await _client.GetAsync($"/access/users", parameters);
+            }
+            /// <summary>
+            /// Create new user.
+            /// </summary>
+            /// <param name="userid">Full User ID, in the `name@realm` format.</param>
+            /// <param name="comment"></param>
+            /// <param name="email"></param>
+            /// <param name="enable">Enable the account (default). You can set this to '0' to disable the account</param>
+            /// <param name="expire">Account expiration date (seconds since epoch). '0' means no expiration date.</param>
+            /// <param name="firstname"></param>
+            /// <param name="groups"></param>
+            /// <param name="keys">Keys for two factor auth (yubico).</param>
+            /// <param name="lastname"></param>
+            /// <param name="password">Initial password.</param>
+            /// <returns></returns>
+            public async Task<Result> CreateUser(string userid, string comment = null, string email = null, bool? enable = null, int? expire = null, string firstname = null, string groups = null, string keys = null, string lastname = null, string password = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("userid", userid);
+                parameters.Add("comment", comment);
+                parameters.Add("email", email);
+                parameters.Add("enable", enable);
+                parameters.Add("expire", expire);
+                parameters.Add("firstname", firstname);
+                parameters.Add("groups", groups);
+                parameters.Add("keys", keys);
+                parameters.Add("lastname", lastname);
+                parameters.Add("password", password);
+                return await _client.CreateAsync($"/access/users", parameters);
+            }
+        }
+        /// <summary>
+        /// Groups
+        /// </summary>
+        public class PveGroups
+        {
+            private readonly PveClient _client;
+
+            internal PveGroups(PveClient client) { _client = client; }
+            /// <summary>
+            /// GroupidItem
+            /// </summary>
+            public PveGroupidItem this[object groupid] => new(_client, groupid);
+            /// <summary>
+            /// GroupidItem
+            /// </summary>
+            public class PveGroupidItem
+            {
+                private readonly PveClient _client;
+                private readonly object _groupid;
+                internal PveGroupidItem(PveClient client, object groupid) { _client = client; _groupid = groupid; }
+                /// <summary>
+                /// Delete group.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> DeleteGroup() { return await _client.DeleteAsync($"/access/groups/{_groupid}"); }
+                /// <summary>
+                /// Get group configuration.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> ReadGroup() { return await _client.GetAsync($"/access/groups/{_groupid}"); }
+                /// <summary>
+                /// Update group data.
+                /// </summary>
+                /// <param name="comment"></param>
+                /// <returns></returns>
+                public async Task<Result> UpdateGroup(string comment = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("comment", comment);
+                    return await _client.SetAsync($"/access/groups/{_groupid}", parameters);
+                }
+            }
+            /// <summary>
+            /// Group index.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Index() { return await _client.GetAsync($"/access/groups"); }
+            /// <summary>
+            /// Create new group.
+            /// </summary>
+            /// <param name="groupid"></param>
+            /// <param name="comment"></param>
+            /// <returns></returns>
+            public async Task<Result> CreateGroup(string groupid, string comment = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("groupid", groupid);
+                parameters.Add("comment", comment);
+                return await _client.CreateAsync($"/access/groups", parameters);
+            }
+        }
+        /// <summary>
+        /// Roles
+        /// </summary>
+        public class PveRoles
+        {
+            private readonly PveClient _client;
+
+            internal PveRoles(PveClient client) { _client = client; }
+            /// <summary>
+            /// RoleidItem
+            /// </summary>
+            public PveRoleidItem this[object roleid] => new(_client, roleid);
+            /// <summary>
+            /// RoleidItem
+            /// </summary>
+            public class PveRoleidItem
+            {
+                private readonly PveClient _client;
+                private readonly object _roleid;
+                internal PveRoleidItem(PveClient client, object roleid) { _client = client; _roleid = roleid; }
+                /// <summary>
+                /// Delete role.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> DeleteRole() { return await _client.DeleteAsync($"/access/roles/{_roleid}"); }
+                /// <summary>
+                /// Get role configuration.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> ReadRole() { return await _client.GetAsync($"/access/roles/{_roleid}"); }
+                /// <summary>
+                /// Update an existing role.
+                /// </summary>
+                /// <param name="append"></param>
+                /// <param name="privs"></param>
+                /// <returns></returns>
+                public async Task<Result> UpdateRole(bool? append = null, string privs = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("append", append);
+                    parameters.Add("privs", privs);
+                    return await _client.SetAsync($"/access/roles/{_roleid}", parameters);
+                }
+            }
+            /// <summary>
+            /// Role index.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Index() { return await _client.GetAsync($"/access/roles"); }
+            /// <summary>
+            /// Create new role.
+            /// </summary>
+            /// <param name="roleid"></param>
+            /// <param name="privs"></param>
+            /// <returns></returns>
+            public async Task<Result> CreateRole(string roleid, string privs = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("roleid", roleid);
+                parameters.Add("privs", privs);
+                return await _client.CreateAsync($"/access/roles", parameters);
+            }
+        }
+        /// <summary>
+        /// Acl
+        /// </summary>
+        public class PveAcl
+        {
+            private readonly PveClient _client;
+
+            internal PveAcl(PveClient client) { _client = client; }
+            /// <summary>
+            /// Get Access Control List (ACLs).
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> ReadAcl() { return await _client.GetAsync($"/access/acl"); }
+            /// <summary>
+            /// Update Access Control List (add or remove permissions).
+            /// </summary>
+            /// <param name="path">Access control path</param>
+            /// <param name="roles">List of roles.</param>
+            /// <param name="delete">Remove permissions (instead of adding it).</param>
+            /// <param name="groups">List of groups.</param>
+            /// <param name="propagate">Allow to propagate (inherit) permissions.</param>
+            /// <param name="tokens">List of API tokens.</param>
+            /// <param name="users">List of users.</param>
+            /// <returns></returns>
+            public async Task<Result> UpdateAcl(string path, string roles, bool? delete = null, string groups = null, bool? propagate = null, string tokens = null, string users = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("path", path);
+                parameters.Add("roles", roles);
+                parameters.Add("delete", delete);
+                parameters.Add("groups", groups);
+                parameters.Add("propagate", propagate);
+                parameters.Add("tokens", tokens);
+                parameters.Add("users", users);
+                return await _client.SetAsync($"/access/acl", parameters);
+            }
+        }
+        /// <summary>
+        /// Domains
+        /// </summary>
+        public class PveDomains
+        {
+            private readonly PveClient _client;
+
+            internal PveDomains(PveClient client) { _client = client; }
+            /// <summary>
+            /// RealmItem
+            /// </summary>
+            public PveRealmItem this[object realm] => new(_client, realm);
+            /// <summary>
+            /// RealmItem
+            /// </summary>
+            public class PveRealmItem
+            {
+                private readonly PveClient _client;
+                private readonly object _realm;
+                internal PveRealmItem(PveClient client, object realm) { _client = client; _realm = realm; }
+                private PveSync _sync;
+                /// <summary>
+                /// Sync
+                /// </summary>
+                public PveSync Sync => _sync ??= new(_client, _realm);
+                /// <summary>
+                /// Sync
+                /// </summary>
+                public class PveSync
+                {
+                    private readonly PveClient _client;
+                    private readonly object _realm;
+                    internal PveSync(PveClient client, object realm) { _client = client; _realm = realm; }
+                    /// <summary>
+                    /// Syncs users and/or groups from the configured LDAP to user.cfg. NOTE: Synced groups will have the name 'name-$realm', so make sure those groups do not exist to prevent overwriting.
+                    /// </summary>
+                    /// <param name="dry_run">If set, does not write anything.</param>
+                    /// <param name="enable_new">Enable newly synced users immediately.</param>
+                    /// <param name="full">DEPRECATED: use 'remove-vanished' instead. If set, uses the LDAP Directory as source of truth, deleting users or groups not returned from the sync and removing all locally modified properties of synced users. If not set, only syncs information which is present in the synced data, and does not delete or modify anything else.</param>
+                    /// <param name="purge">DEPRECATED: use 'remove-vanished' instead. Remove ACLs for users or groups which were removed from the config during a sync.</param>
+                    /// <param name="remove_vanished">A semicolon-separated list of things to remove when they or the user vanishes during a sync. The following values are possible: 'entry' removes the user/group when not returned from the sync. 'properties' removes the set properties on existing user/group that do not appear in the source (even custom ones). 'acl' removes acls when the user/group is not returned from the sync. Instead of a list it also can be 'none' (the default).</param>
+                    /// <param name="scope">Select what to sync.
+                    ///   Enum: users,groups,both</param>
+                    /// <returns></returns>
+                    public async Task<Result> Sync(bool? dry_run = null, bool? enable_new = null, bool? full = null, bool? purge = null, string remove_vanished = null, string scope = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("dry-run", dry_run);
+                        parameters.Add("enable-new", enable_new);
+                        parameters.Add("full", full);
+                        parameters.Add("purge", purge);
+                        parameters.Add("remove-vanished", remove_vanished);
+                        parameters.Add("scope", scope);
+                        return await _client.CreateAsync($"/access/domains/{_realm}/sync", parameters);
+                    }
+                }
+                /// <summary>
+                /// Delete an authentication server.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> Delete() { return await _client.DeleteAsync($"/access/domains/{_realm}"); }
+                /// <summary>
+                /// Get auth server configuration.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> Read() { return await _client.GetAsync($"/access/domains/{_realm}"); }
+                /// <summary>
+                /// Update authentication server settings.
+                /// </summary>
+                /// <param name="acr_values">Specifies the Authentication Context Class Reference values that theAuthorization Server is being requested to use for the Auth Request.</param>
+                /// <param name="audiences">A list of audiences that the OpenID Issuer may include that are accepted in addition to 'client-id'.</param>
+                /// <param name="autocreate">Automatically create users if they do not exist.</param>
+                /// <param name="base_dn">LDAP base domain name</param>
+                /// <param name="bind_dn">LDAP bind domain name</param>
+                /// <param name="capath">Path to the CA certificate store</param>
+                /// <param name="case_sensitive">username is case-sensitive</param>
+                /// <param name="cert">Path to the client certificate</param>
+                /// <param name="certkey">Path to the client certificate key</param>
+                /// <param name="check_connection">Check bind connection to the server.</param>
+                /// <param name="client_id">OpenID Client ID</param>
+                /// <param name="client_key">OpenID Client Key</param>
+                /// <param name="comment">Description.</param>
+                /// <param name="default_">Use this as default realm</param>
+                /// <param name="delete">A list of settings you want to delete.</param>
+                /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+                /// <param name="domain">AD domain name</param>
+                /// <param name="filter">LDAP filter for user sync.</param>
+                /// <param name="group_classes">The objectclasses for groups.</param>
+                /// <param name="group_dn">LDAP base domain name for group sync. If not set, the base_dn will be used.</param>
+                /// <param name="group_filter">LDAP filter for group sync.</param>
+                /// <param name="group_name_attr">LDAP attribute representing a groups name. If not set or found, the first value of the DN will be used as name.</param>
+                /// <param name="groups_autocreate">Automatically create groups if they do not exist.</param>
+                /// <param name="groups_claim">OpenID claim used to retrieve groups with.</param>
+                /// <param name="groups_overwrite">All groups will be overwritten for the user on login.</param>
+                /// <param name="issuer_url">OpenID Issuer Url</param>
+                /// <param name="mode">LDAP protocol mode.
+                ///   Enum: ldap,ldaps,ldap+starttls</param>
+                /// <param name="password">LDAP bind password. Will be stored in '/etc/pve/priv/realm/&lt;REALM&gt;.pw'.</param>
+                /// <param name="port">Server port.</param>
+                /// <param name="prompt">Specifies whether the Authorization Server prompts the End-User for reauthentication and consent.</param>
+                /// <param name="query_userinfo">Enables querying the userinfo endpoint for claims values.</param>
+                /// <param name="scopes">Specifies the scopes (user details) that should be authorized and returned, for example 'email' or 'profile'.</param>
+                /// <param name="secure">Use secure LDAPS protocol. DEPRECATED: use 'mode' instead.</param>
+                /// <param name="server1">Server IP address (or DNS name)</param>
+                /// <param name="server2">Fallback Server IP address (or DNS name)</param>
+                /// <param name="sslversion">LDAPS TLS/SSL version. It's not recommended to use version older than 1.2!
+                ///   Enum: tlsv1,tlsv1_1,tlsv1_2,tlsv1_3</param>
+                /// <param name="sync_defaults_options">The default options for behavior of synchronizations.</param>
+                /// <param name="sync_attributes">Comma separated list of key=value pairs for specifying which LDAP attributes map to which PVE user field. For example, to map the LDAP attribute 'mail' to PVEs 'email', write  'email=mail'. By default, each PVE user field is represented  by an LDAP attribute of the same name.</param>
+                /// <param name="tfa">Use Two-factor authentication.</param>
+                /// <param name="user_attr">LDAP user attribute name</param>
+                /// <param name="user_classes">The objectclasses for users.</param>
+                /// <param name="verify">Verify the server's SSL certificate</param>
+                /// <returns></returns>
+                public async Task<Result> Update(string acr_values = null, string audiences = null, bool? autocreate = null, string base_dn = null, string bind_dn = null, string capath = null, bool? case_sensitive = null, string cert = null, string certkey = null, bool? check_connection = null, string client_id = null, string client_key = null, string comment = null, bool? default_ = null, string delete = null, string digest = null, string domain = null, string filter = null, string group_classes = null, string group_dn = null, string group_filter = null, string group_name_attr = null, bool? groups_autocreate = null, string groups_claim = null, bool? groups_overwrite = null, string issuer_url = null, string mode = null, string password = null, int? port = null, string prompt = null, bool? query_userinfo = null, string scopes = null, bool? secure = null, string server1 = null, string server2 = null, string sslversion = null, string sync_defaults_options = null, string sync_attributes = null, string tfa = null, string user_attr = null, string user_classes = null, bool? verify = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("acr-values", acr_values);
+                    parameters.Add("audiences", audiences);
+                    parameters.Add("autocreate", autocreate);
+                    parameters.Add("base_dn", base_dn);
+                    parameters.Add("bind_dn", bind_dn);
+                    parameters.Add("capath", capath);
+                    parameters.Add("case-sensitive", case_sensitive);
+                    parameters.Add("cert", cert);
+                    parameters.Add("certkey", certkey);
+                    parameters.Add("check-connection", check_connection);
+                    parameters.Add("client-id", client_id);
+                    parameters.Add("client-key", client_key);
+                    parameters.Add("comment", comment);
+                    parameters.Add("default", default_);
+                    parameters.Add("delete", delete);
+                    parameters.Add("digest", digest);
+                    parameters.Add("domain", domain);
+                    parameters.Add("filter", filter);
+                    parameters.Add("group_classes", group_classes);
+                    parameters.Add("group_dn", group_dn);
+                    parameters.Add("group_filter", group_filter);
+                    parameters.Add("group_name_attr", group_name_attr);
+                    parameters.Add("groups-autocreate", groups_autocreate);
+                    parameters.Add("groups-claim", groups_claim);
+                    parameters.Add("groups-overwrite", groups_overwrite);
+                    parameters.Add("issuer-url", issuer_url);
+                    parameters.Add("mode", mode);
+                    parameters.Add("password", password);
+                    parameters.Add("port", port);
+                    parameters.Add("prompt", prompt);
+                    parameters.Add("query-userinfo", query_userinfo);
+                    parameters.Add("scopes", scopes);
+                    parameters.Add("secure", secure);
+                    parameters.Add("server1", server1);
+                    parameters.Add("server2", server2);
+                    parameters.Add("sslversion", sslversion);
+                    parameters.Add("sync-defaults-options", sync_defaults_options);
+                    parameters.Add("sync_attributes", sync_attributes);
+                    parameters.Add("tfa", tfa);
+                    parameters.Add("user_attr", user_attr);
+                    parameters.Add("user_classes", user_classes);
+                    parameters.Add("verify", verify);
+                    return await _client.SetAsync($"/access/domains/{_realm}", parameters);
+                }
+            }
+            /// <summary>
+            /// Authentication domain index.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Index() { return await _client.GetAsync($"/access/domains"); }
+            /// <summary>
+            /// Add an authentication server.
+            /// </summary>
+            /// <param name="realm">Authentication domain ID</param>
+            /// <param name="type">Realm type.
+            ///   Enum: ad,ldap,openid,pam,pve</param>
+            /// <param name="acr_values">Specifies the Authentication Context Class Reference values that theAuthorization Server is being requested to use for the Auth Request.</param>
+            /// <param name="audiences">A list of audiences that the OpenID Issuer may include that are accepted in addition to 'client-id'.</param>
+            /// <param name="autocreate">Automatically create users if they do not exist.</param>
+            /// <param name="base_dn">LDAP base domain name</param>
+            /// <param name="bind_dn">LDAP bind domain name</param>
+            /// <param name="capath">Path to the CA certificate store</param>
+            /// <param name="case_sensitive">username is case-sensitive</param>
+            /// <param name="cert">Path to the client certificate</param>
+            /// <param name="certkey">Path to the client certificate key</param>
+            /// <param name="check_connection">Check bind connection to the server.</param>
+            /// <param name="client_id">OpenID Client ID</param>
+            /// <param name="client_key">OpenID Client Key</param>
+            /// <param name="comment">Description.</param>
+            /// <param name="default_">Use this as default realm</param>
+            /// <param name="domain">AD domain name</param>
+            /// <param name="filter">LDAP filter for user sync.</param>
+            /// <param name="group_classes">The objectclasses for groups.</param>
+            /// <param name="group_dn">LDAP base domain name for group sync. If not set, the base_dn will be used.</param>
+            /// <param name="group_filter">LDAP filter for group sync.</param>
+            /// <param name="group_name_attr">LDAP attribute representing a groups name. If not set or found, the first value of the DN will be used as name.</param>
+            /// <param name="groups_autocreate">Automatically create groups if they do not exist.</param>
+            /// <param name="groups_claim">OpenID claim used to retrieve groups with.</param>
+            /// <param name="groups_overwrite">All groups will be overwritten for the user on login.</param>
+            /// <param name="issuer_url">OpenID Issuer Url</param>
+            /// <param name="mode">LDAP protocol mode.
+            ///   Enum: ldap,ldaps,ldap+starttls</param>
+            /// <param name="password">LDAP bind password. Will be stored in '/etc/pve/priv/realm/&lt;REALM&gt;.pw'.</param>
+            /// <param name="port">Server port.</param>
+            /// <param name="prompt">Specifies whether the Authorization Server prompts the End-User for reauthentication and consent.</param>
+            /// <param name="query_userinfo">Enables querying the userinfo endpoint for claims values.</param>
+            /// <param name="scopes">Specifies the scopes (user details) that should be authorized and returned, for example 'email' or 'profile'.</param>
+            /// <param name="secure">Use secure LDAPS protocol. DEPRECATED: use 'mode' instead.</param>
+            /// <param name="server1">Server IP address (or DNS name)</param>
+            /// <param name="server2">Fallback Server IP address (or DNS name)</param>
+            /// <param name="sslversion">LDAPS TLS/SSL version. It's not recommended to use version older than 1.2!
+            ///   Enum: tlsv1,tlsv1_1,tlsv1_2,tlsv1_3</param>
+            /// <param name="sync_defaults_options">The default options for behavior of synchronizations.</param>
+            /// <param name="sync_attributes">Comma separated list of key=value pairs for specifying which LDAP attributes map to which PVE user field. For example, to map the LDAP attribute 'mail' to PVEs 'email', write  'email=mail'. By default, each PVE user field is represented  by an LDAP attribute of the same name.</param>
+            /// <param name="tfa">Use Two-factor authentication.</param>
+            /// <param name="user_attr">LDAP user attribute name</param>
+            /// <param name="user_classes">The objectclasses for users.</param>
+            /// <param name="username_claim">OpenID claim used to generate the unique username.</param>
+            /// <param name="verify">Verify the server's SSL certificate</param>
+            /// <returns></returns>
+            public async Task<Result> Create(string realm, string type, string acr_values = null, string audiences = null, bool? autocreate = null, string base_dn = null, string bind_dn = null, string capath = null, bool? case_sensitive = null, string cert = null, string certkey = null, bool? check_connection = null, string client_id = null, string client_key = null, string comment = null, bool? default_ = null, string domain = null, string filter = null, string group_classes = null, string group_dn = null, string group_filter = null, string group_name_attr = null, bool? groups_autocreate = null, string groups_claim = null, bool? groups_overwrite = null, string issuer_url = null, string mode = null, string password = null, int? port = null, string prompt = null, bool? query_userinfo = null, string scopes = null, bool? secure = null, string server1 = null, string server2 = null, string sslversion = null, string sync_defaults_options = null, string sync_attributes = null, string tfa = null, string user_attr = null, string user_classes = null, string username_claim = null, bool? verify = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("realm", realm);
+                parameters.Add("type", type);
+                parameters.Add("acr-values", acr_values);
+                parameters.Add("audiences", audiences);
+                parameters.Add("autocreate", autocreate);
+                parameters.Add("base_dn", base_dn);
+                parameters.Add("bind_dn", bind_dn);
+                parameters.Add("capath", capath);
+                parameters.Add("case-sensitive", case_sensitive);
+                parameters.Add("cert", cert);
+                parameters.Add("certkey", certkey);
+                parameters.Add("check-connection", check_connection);
+                parameters.Add("client-id", client_id);
+                parameters.Add("client-key", client_key);
+                parameters.Add("comment", comment);
+                parameters.Add("default", default_);
+                parameters.Add("domain", domain);
+                parameters.Add("filter", filter);
+                parameters.Add("group_classes", group_classes);
+                parameters.Add("group_dn", group_dn);
+                parameters.Add("group_filter", group_filter);
+                parameters.Add("group_name_attr", group_name_attr);
+                parameters.Add("groups-autocreate", groups_autocreate);
+                parameters.Add("groups-claim", groups_claim);
+                parameters.Add("groups-overwrite", groups_overwrite);
+                parameters.Add("issuer-url", issuer_url);
+                parameters.Add("mode", mode);
+                parameters.Add("password", password);
+                parameters.Add("port", port);
+                parameters.Add("prompt", prompt);
+                parameters.Add("query-userinfo", query_userinfo);
+                parameters.Add("scopes", scopes);
+                parameters.Add("secure", secure);
+                parameters.Add("server1", server1);
+                parameters.Add("server2", server2);
+                parameters.Add("sslversion", sslversion);
+                parameters.Add("sync-defaults-options", sync_defaults_options);
+                parameters.Add("sync_attributes", sync_attributes);
+                parameters.Add("tfa", tfa);
+                parameters.Add("user_attr", user_attr);
+                parameters.Add("user_classes", user_classes);
+                parameters.Add("username-claim", username_claim);
+                parameters.Add("verify", verify);
+                return await _client.CreateAsync($"/access/domains", parameters);
+            }
+        }
+        /// <summary>
+        /// Openid
+        /// </summary>
+        public class PveOpenid
+        {
+            private readonly PveClient _client;
+
+            internal PveOpenid(PveClient client) { _client = client; }
+            private PveAuthUrl _authUrl;
+            /// <summary>
+            /// AuthUrl
+            /// </summary>
+            public PveAuthUrl AuthUrl => _authUrl ??= new(_client);
+            private PveLogin _login;
+            /// <summary>
+            /// Login
+            /// </summary>
+            public PveLogin Login => _login ??= new(_client);
+            /// <summary>
+            /// AuthUrl
+            /// </summary>
+            public class PveAuthUrl
+            {
+                private readonly PveClient _client;
+
+                internal PveAuthUrl(PveClient client) { _client = client; }
+                /// <summary>
+                /// Get the OpenId Authorization Url for the specified realm.
+                /// </summary>
+                /// <param name="realm">Authentication domain ID</param>
+                /// <param name="redirect_url">Redirection Url. The client should set this to the used server url (location.origin).</param>
+                /// <returns></returns>
+                public async Task<Result> AuthUrl(string realm, string redirect_url)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("realm", realm);
+                    parameters.Add("redirect-url", redirect_url);
+                    return await _client.CreateAsync($"/access/openid/auth-url", parameters);
+                }
+            }
+            /// <summary>
+            /// Login
+            /// </summary>
+            public class PveLogin
+            {
+                private readonly PveClient _client;
+
+                internal PveLogin(PveClient client) { _client = client; }
+                /// <summary>
+                /// Verify OpenID authorization code and create a ticket.
+                /// </summary>
+                /// <param name="code">OpenId authorization code.</param>
+                /// <param name="redirect_url">Redirection Url. The client should set this to the used server url (location.origin).</param>
+                /// <param name="state">OpenId state.</param>
+                /// <returns></returns>
+                public async Task<Result> Login(string code, string redirect_url, string state)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("code", code);
+                    parameters.Add("redirect-url", redirect_url);
+                    parameters.Add("state", state);
+                    return await _client.CreateAsync($"/access/openid/login", parameters);
+                }
+            }
+            /// <summary>
+            /// Directory index.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Index() { return await _client.GetAsync($"/access/openid"); }
+        }
+        /// <summary>
+        /// Tfa
+        /// </summary>
+        public class PveTfa
+        {
+            private readonly PveClient _client;
+
+            internal PveTfa(PveClient client) { _client = client; }
+            /// <summary>
+            /// UseridItem
+            /// </summary>
+            public PveUseridItem this[object userid] => new(_client, userid);
+            /// <summary>
+            /// UseridItem
+            /// </summary>
+            public class PveUseridItem
+            {
+                private readonly PveClient _client;
+                private readonly object _userid;
+                internal PveUseridItem(PveClient client, object userid) { _client = client; _userid = userid; }
+                /// <summary>
+                /// IdItem
+                /// </summary>
+                public PveIdItem this[object id] => new(_client, _userid, id);
+                /// <summary>
+                /// IdItem
+                /// </summary>
+                public class PveIdItem
+                {
+                    private readonly PveClient _client;
+                    private readonly object _userid;
+                    private readonly object _id;
+                    internal PveIdItem(PveClient client, object userid, object id)
+                    {
+                        _client = client; _userid = userid;
+                        _id = id;
+                    }
+                    /// <summary>
+                    /// Delete a TFA entry by ID.
+                    /// </summary>
+                    /// <param name="password">The current password of the user performing the change.</param>
+                    /// <returns></returns>
+                    public async Task<Result> DeleteTfa(string password = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("password", password);
+                        return await _client.DeleteAsync($"/access/tfa/{_userid}/{_id}", parameters);
+                    }
+                    /// <summary>
+                    /// Fetch a requested TFA entry if present.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> GetTfaEntry() { return await _client.GetAsync($"/access/tfa/{_userid}/{_id}"); }
+                    /// <summary>
+                    /// Add a TFA entry for a user.
+                    /// </summary>
+                    /// <param name="description">A description to distinguish multiple entries from one another</param>
+                    /// <param name="enable">Whether the entry should be enabled for login.</param>
+                    /// <param name="password">The current password of the user performing the change.</param>
+                    /// <returns></returns>
+                    public async Task<Result> UpdateTfaEntry(string description = null, bool? enable = null, string password = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("description", description);
+                        parameters.Add("enable", enable);
+                        parameters.Add("password", password);
+                        return await _client.SetAsync($"/access/tfa/{_userid}/{_id}", parameters);
+                    }
+                }
+                /// <summary>
+                /// List TFA configurations of users.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> ListUserTfa() { return await _client.GetAsync($"/access/tfa/{_userid}"); }
+                /// <summary>
+                /// Add a TFA entry for a user.
+                /// </summary>
+                /// <param name="type">TFA Entry Type.
+                ///   Enum: totp,u2f,webauthn,recovery,yubico</param>
+                /// <param name="challenge">When responding to a u2f challenge: the original challenge string</param>
+                /// <param name="description">A description to distinguish multiple entries from one another</param>
+                /// <param name="password">The current password of the user performing the change.</param>
+                /// <param name="totp">A totp URI.</param>
+                /// <param name="value">The current value for the provided totp URI, or a Webauthn/U2F challenge response</param>
+                /// <returns></returns>
+                public async Task<Result> AddTfaEntry(string type, string challenge = null, string description = null, string password = null, string totp = null, string value = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("type", type);
+                    parameters.Add("challenge", challenge);
+                    parameters.Add("description", description);
+                    parameters.Add("password", password);
+                    parameters.Add("totp", totp);
+                    parameters.Add("value", value);
+                    return await _client.CreateAsync($"/access/tfa/{_userid}", parameters);
+                }
+            }
+            /// <summary>
+            /// List TFA configurations of users.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> ListTfa() { return await _client.GetAsync($"/access/tfa"); }
+        }
+        /// <summary>
+        /// Ticket
+        /// </summary>
+        public class PveTicket
+        {
+            private readonly PveClient _client;
+
+            internal PveTicket(PveClient client) { _client = client; }
+            /// <summary>
+            /// Dummy. Useful for formatters which want to provide a login page.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> GetTicket() { return await _client.GetAsync($"/access/ticket"); }
+            /// <summary>
+            /// Create or verify authentication ticket.
+            /// </summary>
+            /// <param name="password">The secret password. This can also be a valid ticket.</param>
+            /// <param name="username">User name</param>
+            /// <param name="new_format">This parameter is now ignored and assumed to be 1.</param>
+            /// <param name="otp">One-time password for Two-factor authentication.</param>
+            /// <param name="path">Verify ticket, and check if user have access 'privs' on 'path'</param>
+            /// <param name="privs">Verify ticket, and check if user have access 'privs' on 'path'</param>
+            /// <param name="realm">You can optionally pass the realm using this parameter. Normally the realm is simply added to the username &lt;username&gt;@&lt;realm&gt;.</param>
+            /// <param name="tfa_challenge">The signed TFA challenge string the user wants to respond to.</param>
+            /// <returns></returns>
+            public async Task<Result> CreateTicket(string password, string username, bool? new_format = null, string otp = null, string path = null, string privs = null, string realm = null, string tfa_challenge = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("password", password);
+                parameters.Add("username", username);
+                parameters.Add("new-format", new_format);
+                parameters.Add("otp", otp);
+                parameters.Add("path", path);
+                parameters.Add("privs", privs);
+                parameters.Add("realm", realm);
+                parameters.Add("tfa-challenge", tfa_challenge);
+                return await _client.CreateAsync($"/access/ticket", parameters);
+            }
+        }
+        /// <summary>
+        /// Vncticket
+        /// </summary>
+        public class PveVncticket
+        {
+            private readonly PveClient _client;
+
+            internal PveVncticket(PveClient client) { _client = client; }
+            /// <summary>
+            /// verify VNC authentication ticket.
+            /// </summary>
+            /// <param name="authid">UserId or token</param>
+            /// <param name="path">Verify ticket, and check if user have access 'privs' on 'path'</param>
+            /// <param name="privs">Verify ticket, and check if user have access 'privs' on 'path'</param>
+            /// <param name="vncticket">The VNC ticket.</param>
+            /// <param name="port">Verify that the ticket is valid for this port.</param>
+            /// <returns></returns>
+            public async Task<Result> VerifyVncTicket(string authid, string path, string privs, string vncticket, int? port = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("authid", authid);
+                parameters.Add("path", path);
+                parameters.Add("privs", privs);
+                parameters.Add("vncticket", vncticket);
+                parameters.Add("port", port);
+                return await _client.CreateAsync($"/access/vncticket", parameters);
+            }
+        }
+        /// <summary>
+        /// Password
+        /// </summary>
+        public class PvePassword
+        {
+            private readonly PveClient _client;
+
+            internal PvePassword(PveClient client) { _client = client; }
+            /// <summary>
+            /// Change user password.
+            /// </summary>
+            /// <param name="password">The new password.</param>
+            /// <param name="userid">Full User ID, in the `name@realm` format.</param>
+            /// <param name="confirmation_password">The current password of the user performing the change.</param>
+            /// <returns></returns>
+            public async Task<Result> ChangePassword(string password, string userid, string confirmation_password = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("password", password);
+                parameters.Add("userid", userid);
+                parameters.Add("confirmation-password", confirmation_password);
+                return await _client.SetAsync($"/access/password", parameters);
+            }
+        }
+        /// <summary>
+        /// Permissions
+        /// </summary>
+        public class PvePermissions
+        {
+            private readonly PveClient _client;
+
+            internal PvePermissions(PveClient client) { _client = client; }
+            /// <summary>
+            /// Retrieve effective permissions of given user/token.
+            /// </summary>
+            /// <param name="path">Only dump this specific path, not the whole tree.</param>
+            /// <param name="userid">User ID or full API token ID</param>
+            /// <returns></returns>
+            public async Task<Result> Permissions(string path = null, string userid = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("path", path);
+                parameters.Add("userid", userid);
+                return await _client.GetAsync($"/access/permissions", parameters);
+            }
+        }
+        /// <summary>
+        /// Directory index.
+        /// </summary>
+        /// <returns></returns>
+        public async Task<Result> Index() { return await _client.GetAsync($"/access"); }
+    }
     /// <summary>
     /// Cluster
     /// </summary>
@@ -120,6 +1133,16 @@ public class PveClient : PveClientBase
         /// Ceph
         /// </summary>
         public PveCeph Ceph => _ceph ??= new(_client);
+        private PveMultipath _multipath;
+        /// <summary>
+        /// Multipath
+        /// </summary>
+        public PveMultipath Multipath => _multipath ??= new(_client);
+        private PveSan _san;
+        /// <summary>
+        /// San
+        /// </summary>
+        public PveSan San => _san ??= new(_client);
         private PveJobs _jobs;
         /// <summary>
         /// Jobs
@@ -219,9 +1242,10 @@ public class PveClient : PveClientBase
                 /// <param name="remove_job">Mark the replication job for removal. The job will remove all local replication snapshots. When set to 'full', it also tries to remove replicated volumes on the target. The job then removes itself from the configuration file.
                 ///   Enum: local,full</param>
                 /// <param name="schedule">Storage replication schedule. The format is a subset of `systemd` calendar events.</param>
+                /// <param name="skip_freeze_fs">Whether to skip freezing and thawing the guest's filesystems for consistency during replication.</param>
                 /// <param name="source">For internal use, to detect if the guest was stolen.</param>
                 /// <returns></returns>
-                public async Task<Result> Update(string comment = null, string delete = null, string digest = null, bool? disable = null, float? rate = null, string remove_job = null, string schedule = null, string source = null)
+                public async Task<Result> Update(string comment = null, string delete = null, string digest = null, bool? disable = null, float? rate = null, string remove_job = null, string schedule = null, bool? skip_freeze_fs = null, string source = null)
                 {
                     var parameters = new Dictionary<string, object>();
                     parameters.Add("comment", comment);
@@ -231,6 +1255,7 @@ public class PveClient : PveClientBase
                     parameters.Add("rate", rate);
                     parameters.Add("remove_job", remove_job);
                     parameters.Add("schedule", schedule);
+                    parameters.Add("skip-freeze-fs", skip_freeze_fs);
                     parameters.Add("source", source);
                     return await _client.SetAsync($"/cluster/replication/{_id}", parameters);
                 }
@@ -253,9 +1278,10 @@ public class PveClient : PveClientBase
             /// <param name="remove_job">Mark the replication job for removal. The job will remove all local replication snapshots. When set to 'full', it also tries to remove replicated volumes on the target. The job then removes itself from the configuration file.
             ///   Enum: local,full</param>
             /// <param name="schedule">Storage replication schedule. The format is a subset of `systemd` calendar events.</param>
+            /// <param name="skip_freeze_fs">Whether to skip freezing and thawing the guest's filesystems for consistency during replication.</param>
             /// <param name="source">For internal use, to detect if the guest was stolen.</param>
             /// <returns></returns>
-            public async Task<Result> Create(string id, string target, string type, string comment = null, bool? disable = null, float? rate = null, string remove_job = null, string schedule = null, string source = null)
+            public async Task<Result> Create(string id, string target, string type, string comment = null, bool? disable = null, float? rate = null, string remove_job = null, string schedule = null, bool? skip_freeze_fs = null, string source = null)
             {
                 var parameters = new Dictionary<string, object>();
                 parameters.Add("id", id);
@@ -266,6 +1292,7 @@ public class PveClient : PveClientBase
                 parameters.Add("rate", rate);
                 parameters.Add("remove_job", remove_job);
                 parameters.Add("schedule", schedule);
+                parameters.Add("skip-freeze-fs", skip_freeze_fs);
                 parameters.Add("source", source);
                 return await _client.CreateAsync($"/cluster/replication", parameters);
             }
@@ -1007,8 +2034,14 @@ public class PveClient : PveClientBase
                     /// <summary>
                     /// Return a specific matcher
                     /// </summary>
+                    /// <param name="migrate_to_expression">Automatically translate existing 'match-*', 'invert-match' and 'mode' to an equivalent matching 'expression'.</param>
                     /// <returns></returns>
-                    public async Task<Result> GetMatcher() { return await _client.GetAsync($"/cluster/notifications/matchers/{_name}"); }
+                    public async Task<Result> GetMatcher(bool? migrate_to_expression = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("migrate-to-expression", migrate_to_expression);
+                        return await _client.GetAsync($"/cluster/notifications/matchers/{_name}", parameters);
+                    }
                     /// <summary>
                     /// Update existing matcher
                     /// </summary>
@@ -1016,6 +2049,7 @@ public class PveClient : PveClientBase
                     /// <param name="delete">A list of settings you want to delete.</param>
                     /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
                     /// <param name="disable">Disable this matcher</param>
+                    /// <param name="expression">Match expression as inline JSON. This option is mutually exclusive with the following options: match-field, match-calendar, match-severity, invert-match and mode. All of these can be represented as (sub)-expressions of this expression</param>
                     /// <param name="invert_match">Invert match of the whole matcher</param>
                     /// <param name="match_calendar">Match notification timestamp</param>
                     /// <param name="match_field">Metadata fields to match (regex or exact match). Must be in the form (regex|exact):&lt;field&gt;=&lt;value&gt;</param>
@@ -1024,13 +2058,14 @@ public class PveClient : PveClientBase
                     ///   Enum: all,any</param>
                     /// <param name="target">Targets to notify on match</param>
                     /// <returns></returns>
-                    public async Task<Result> UpdateMatcher(string comment = null, IEnumerable<object> delete = null, string digest = null, bool? disable = null, bool? invert_match = null, IEnumerable<object> match_calendar = null, IEnumerable<object> match_field = null, IEnumerable<object> match_severity = null, string mode = null, IEnumerable<object> target = null)
+                    public async Task<Result> UpdateMatcher(string comment = null, IEnumerable<object> delete = null, string digest = null, bool? disable = null, string expression = null, bool? invert_match = null, IEnumerable<object> match_calendar = null, IEnumerable<object> match_field = null, IEnumerable<object> match_severity = null, string mode = null, IEnumerable<object> target = null)
                     {
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("comment", comment);
                         parameters.Add("delete", delete);
                         parameters.Add("digest", digest);
                         parameters.Add("disable", disable);
+                        parameters.Add("expression", expression);
                         parameters.Add("invert-match", invert_match);
                         parameters.Add("match-calendar", match_calendar);
                         parameters.Add("match-field", match_field);
@@ -1051,6 +2086,7 @@ public class PveClient : PveClientBase
                 /// <param name="name">Name of the matcher.</param>
                 /// <param name="comment">Comment</param>
                 /// <param name="disable">Disable this matcher</param>
+                /// <param name="expression">Match expression as inline JSON. This option is mutually exclusive with the following options: match-field, match-calendar, match-severity, invert-match and mode. All of these can be represented as (sub)-expressions of this expression</param>
                 /// <param name="invert_match">Invert match of the whole matcher</param>
                 /// <param name="match_calendar">Match notification timestamp</param>
                 /// <param name="match_field">Metadata fields to match (regex or exact match). Must be in the form (regex|exact):&lt;field&gt;=&lt;value&gt;</param>
@@ -1059,12 +2095,13 @@ public class PveClient : PveClientBase
                 ///   Enum: all,any</param>
                 /// <param name="target">Targets to notify on match</param>
                 /// <returns></returns>
-                public async Task<Result> CreateMatcher(string name, string comment = null, bool? disable = null, bool? invert_match = null, IEnumerable<object> match_calendar = null, IEnumerable<object> match_field = null, IEnumerable<object> match_severity = null, string mode = null, IEnumerable<object> target = null)
+                public async Task<Result> CreateMatcher(string name, string comment = null, bool? disable = null, string expression = null, bool? invert_match = null, IEnumerable<object> match_calendar = null, IEnumerable<object> match_field = null, IEnumerable<object> match_severity = null, string mode = null, IEnumerable<object> target = null)
                 {
                     var parameters = new Dictionary<string, object>();
                     parameters.Add("name", name);
                     parameters.Add("comment", comment);
                     parameters.Add("disable", disable);
+                    parameters.Add("expression", expression);
                     parameters.Add("invert-match", invert_match);
                     parameters.Add("match-calendar", match_calendar);
                     parameters.Add("match-field", match_field);
@@ -1164,7 +2201,7 @@ public class PveClient : PveClientBase
                     /// <param name="level">Maximum input value for the basic CPUID leaves the guest can query - that is the vendor (leaf 0), family/model/stepping and feature bits (leaf 1), cache and topology info (leaves 4 and B), and so on. Higher-numbered leaves are hidden. Setting '30' is a common workaround for Hyper-V boot failures on Windows guests running on recent Intel hosts. Only applies when the vCPU architecture is x86_64.</param>
                     /// <param name="phys_bits">The physical memory address bits that are reported to the guest OS. Should be smaller or equal to the host's. Set to 'host' to use value from host CPU, but note that doing so will break live migration to CPUs with other values.</param>
                     /// <param name="reported_model">CPU model and vendor to report to the guest. Must be a QEMU/KVM supported model. Only valid for custom CPU model definitions, default models will always report themselves to the guest OS.
-                    ///   Enum: 486,a64fx,athlon,Broadwell,Broadwell-IBRS,Broadwell-noTSX,Broadwell-noTSX-IBRS,Cascadelake-Server,Cascadelake-Server-noTSX,Cascadelake-Server-v2,Cascadelake-Server-v4,Cascadelake-Server-v5,ClearwaterForest,ClearwaterForest-v2,ClearwaterForest-v3,Conroe,Cooperlake,Cooperlake-v2,core2duo,coreduo,cortex-a35,cortex-a53,cortex-a55,cortex-a57,cortex-a710,cortex-a72,cortex-a76,cortex-a78ae,DiamondRapids,EPYC,EPYC-Genoa,EPYC-Genoa-v2,EPYC-IBPB,EPYC-Milan,EPYC-Milan-v2,EPYC-Milan-v3,EPYC-Rome,EPYC-Rome-v2,EPYC-Rome-v3,EPYC-Rome-v4,EPYC-Rome-v5,EPYC-Turin,EPYC-v3,EPYC-v4,EPYC-v5,GraniteRapids,GraniteRapids-v2,GraniteRapids-v3,GraniteRapids-v4,GraniteRapids-v5,Haswell,Haswell-IBRS,Haswell-noTSX,Haswell-noTSX-IBRS,host,Icelake-Client,Icelake-Client-noTSX,Icelake-Server,Icelake-Server-noTSX,Icelake-Server-v3,Icelake-Server-v4,Icelake-Server-v5,Icelake-Server-v6,Icelake-Server-v7,IvyBridge,IvyBridge-IBRS,KnightsMill,kvm32,kvm64,max,Nehalem,Nehalem-IBRS,neoverse-n1,neoverse-n2,neoverse-v1,Opteron_G1,Opteron_G2,Opteron_G3,Opteron_G4,Opteron_G5,Penryn,pentium,pentium2,pentium3,phenom,qemu32,qemu64,SandyBridge,SandyBridge-IBRS,SapphireRapids,SapphireRapids-v2,SapphireRapids-v3,SapphireRapids-v4,SapphireRapids-v5,SapphireRapids-v6,SierraForest,SierraForest-v2,SierraForest-v3,SierraForest-v4,SierraForest-v5,Skylake-Client,Skylake-Client-IBRS,Skylake-Client-noTSX-IBRS,Skylake-Client-v4,Skylake-Server,Skylake-Server-IBRS,Skylake-Server-noTSX-IBRS,Skylake-Server-v4,Skylake-Server-v5,Westmere,Westmere-IBRS</param>
+                    ///   Enum: 486,a64fx,athlon,Broadwell,Broadwell-IBRS,Broadwell-noTSX,Broadwell-noTSX-IBRS,Cascadelake-Server,Cascadelake-Server-noTSX,Cascadelake-Server-v2,Cascadelake-Server-v4,Cascadelake-Server-v5,Cascadelake-Server-v6,Cascadelake-Server-v7,ClearwaterForest,ClearwaterForest-v2,ClearwaterForest-v3,ClearwaterForest-v4,Conroe,Cooperlake,Cooperlake-v2,core2duo,coreduo,cortex-a35,cortex-a53,cortex-a55,cortex-a57,cortex-a710,cortex-a72,cortex-a76,cortex-a78ae,DiamondRapids,DiamondRapids-v2,EPYC,EPYC-Genoa,EPYC-Genoa-v2,EPYC-Genoa-v3,EPYC-IBPB,EPYC-Milan,EPYC-Milan-v2,EPYC-Milan-v3,EPYC-Milan-v4,EPYC-Rome,EPYC-Rome-v2,EPYC-Rome-v3,EPYC-Rome-v4,EPYC-Rome-v5,EPYC-Turin,EPYC-Turin-v2,EPYC-v3,EPYC-v4,EPYC-v5,GraniteRapids,GraniteRapids-v2,GraniteRapids-v3,GraniteRapids-v4,GraniteRapids-v5,GraniteRapids-v6,GraniteRapids-v7,Haswell,Haswell-IBRS,Haswell-noTSX,Haswell-noTSX-IBRS,host,Icelake-Client,Icelake-Client-noTSX,Icelake-Server,Icelake-Server-noTSX,Icelake-Server-v3,Icelake-Server-v4,Icelake-Server-v5,Icelake-Server-v6,Icelake-Server-v7,Icelake-Server-v8,Icelake-Server-v9,IvyBridge,IvyBridge-IBRS,KnightsMill,kvm32,kvm64,max,Nehalem,Nehalem-IBRS,neoverse-n1,neoverse-n2,neoverse-v1,Opteron_G1,Opteron_G2,Opteron_G3,Opteron_G4,Opteron_G5,Penryn,pentium,pentium2,pentium3,phenom,qemu32,qemu64,SandyBridge,SandyBridge-IBRS,SapphireRapids,SapphireRapids-v2,SapphireRapids-v3,SapphireRapids-v4,SapphireRapids-v5,SapphireRapids-v6,SapphireRapids-v7,SapphireRapids-v8,SierraForest,SierraForest-v2,SierraForest-v3,SierraForest-v4,SierraForest-v5,SierraForest-v6,Skylake-Client,Skylake-Client-IBRS,Skylake-Client-noTSX-IBRS,Skylake-Client-v4,Skylake-Server,Skylake-Server-IBRS,Skylake-Server-noTSX-IBRS,Skylake-Server-v4,Skylake-Server-v5,Skylake-Server-v6,Westmere,Westmere-IBRS</param>
                     /// <returns></returns>
                     public async Task<Result> Update(string delete = null, string digest = null, string flags = null, int? guest_phys_bits = null, bool? hidden = null, string hv_vendor_id = null, long? level = null, string phys_bits = null, string reported_model = null)
                     {
@@ -1191,7 +2228,7 @@ public class PveClient : PveClientBase
                 /// </summary>
                 /// <param name="cputype">Name for the custom CPU model. The 'custom-' prefix is optional.</param>
                 /// <param name="reported_model">CPU model and vendor to report to the guest. Must be a QEMU/KVM supported model. Only valid for custom CPU model definitions, default models will always report themselves to the guest OS.
-                ///   Enum: 486,a64fx,athlon,Broadwell,Broadwell-IBRS,Broadwell-noTSX,Broadwell-noTSX-IBRS,Cascadelake-Server,Cascadelake-Server-noTSX,Cascadelake-Server-v2,Cascadelake-Server-v4,Cascadelake-Server-v5,ClearwaterForest,ClearwaterForest-v2,ClearwaterForest-v3,Conroe,Cooperlake,Cooperlake-v2,core2duo,coreduo,cortex-a35,cortex-a53,cortex-a55,cortex-a57,cortex-a710,cortex-a72,cortex-a76,cortex-a78ae,DiamondRapids,EPYC,EPYC-Genoa,EPYC-Genoa-v2,EPYC-IBPB,EPYC-Milan,EPYC-Milan-v2,EPYC-Milan-v3,EPYC-Rome,EPYC-Rome-v2,EPYC-Rome-v3,EPYC-Rome-v4,EPYC-Rome-v5,EPYC-Turin,EPYC-v3,EPYC-v4,EPYC-v5,GraniteRapids,GraniteRapids-v2,GraniteRapids-v3,GraniteRapids-v4,GraniteRapids-v5,Haswell,Haswell-IBRS,Haswell-noTSX,Haswell-noTSX-IBRS,host,Icelake-Client,Icelake-Client-noTSX,Icelake-Server,Icelake-Server-noTSX,Icelake-Server-v3,Icelake-Server-v4,Icelake-Server-v5,Icelake-Server-v6,Icelake-Server-v7,IvyBridge,IvyBridge-IBRS,KnightsMill,kvm32,kvm64,max,Nehalem,Nehalem-IBRS,neoverse-n1,neoverse-n2,neoverse-v1,Opteron_G1,Opteron_G2,Opteron_G3,Opteron_G4,Opteron_G5,Penryn,pentium,pentium2,pentium3,phenom,qemu32,qemu64,SandyBridge,SandyBridge-IBRS,SapphireRapids,SapphireRapids-v2,SapphireRapids-v3,SapphireRapids-v4,SapphireRapids-v5,SapphireRapids-v6,SierraForest,SierraForest-v2,SierraForest-v3,SierraForest-v4,SierraForest-v5,Skylake-Client,Skylake-Client-IBRS,Skylake-Client-noTSX-IBRS,Skylake-Client-v4,Skylake-Server,Skylake-Server-IBRS,Skylake-Server-noTSX-IBRS,Skylake-Server-v4,Skylake-Server-v5,Westmere,Westmere-IBRS</param>
+                ///   Enum: 486,a64fx,athlon,Broadwell,Broadwell-IBRS,Broadwell-noTSX,Broadwell-noTSX-IBRS,Cascadelake-Server,Cascadelake-Server-noTSX,Cascadelake-Server-v2,Cascadelake-Server-v4,Cascadelake-Server-v5,Cascadelake-Server-v6,Cascadelake-Server-v7,ClearwaterForest,ClearwaterForest-v2,ClearwaterForest-v3,ClearwaterForest-v4,Conroe,Cooperlake,Cooperlake-v2,core2duo,coreduo,cortex-a35,cortex-a53,cortex-a55,cortex-a57,cortex-a710,cortex-a72,cortex-a76,cortex-a78ae,DiamondRapids,DiamondRapids-v2,EPYC,EPYC-Genoa,EPYC-Genoa-v2,EPYC-Genoa-v3,EPYC-IBPB,EPYC-Milan,EPYC-Milan-v2,EPYC-Milan-v3,EPYC-Milan-v4,EPYC-Rome,EPYC-Rome-v2,EPYC-Rome-v3,EPYC-Rome-v4,EPYC-Rome-v5,EPYC-Turin,EPYC-Turin-v2,EPYC-v3,EPYC-v4,EPYC-v5,GraniteRapids,GraniteRapids-v2,GraniteRapids-v3,GraniteRapids-v4,GraniteRapids-v5,GraniteRapids-v6,GraniteRapids-v7,Haswell,Haswell-IBRS,Haswell-noTSX,Haswell-noTSX-IBRS,host,Icelake-Client,Icelake-Client-noTSX,Icelake-Server,Icelake-Server-noTSX,Icelake-Server-v3,Icelake-Server-v4,Icelake-Server-v5,Icelake-Server-v6,Icelake-Server-v7,Icelake-Server-v8,Icelake-Server-v9,IvyBridge,IvyBridge-IBRS,KnightsMill,kvm32,kvm64,max,Nehalem,Nehalem-IBRS,neoverse-n1,neoverse-n2,neoverse-v1,Opteron_G1,Opteron_G2,Opteron_G3,Opteron_G4,Opteron_G5,Penryn,pentium,pentium2,pentium3,phenom,qemu32,qemu64,SandyBridge,SandyBridge-IBRS,SapphireRapids,SapphireRapids-v2,SapphireRapids-v3,SapphireRapids-v4,SapphireRapids-v5,SapphireRapids-v6,SapphireRapids-v7,SapphireRapids-v8,SierraForest,SierraForest-v2,SierraForest-v3,SierraForest-v4,SierraForest-v5,SierraForest-v6,Skylake-Client,Skylake-Client-IBRS,Skylake-Client-noTSX-IBRS,Skylake-Client-v4,Skylake-Server,Skylake-Server-IBRS,Skylake-Server-noTSX-IBRS,Skylake-Server-v4,Skylake-Server-v5,Skylake-Server-v6,Westmere,Westmere-IBRS</param>
                 /// <param name="flags">List of additional CPU flags separated by ';'. Use '+FLAG' to enable, '-FLAG' to disable a flag. There is a special 'nested-virt' shorthand which controls nested virtualization for the current CPU ('svm' for AMD and 'vmx' for Intel). Custom CPU models can specify any flag supported by QEMU/KVM, VM-specific flags must be from the following set for security reasons: aes, amd-no-ssb, amd-ssbd, hv-evmcs, hv-tlbflush, ibpb, md-clear, nested-virt, pcid, pdpe1gb, spec-ctrl, ssbd, virt-ssbd</param>
                 /// <param name="guest_phys_bits">Number of physical address bits available to the guest.</param>
                 /// <param name="hidden">Do not identify as a KVM virtual machine. Only affects vCPUs with x86-64 architecture.</param>
@@ -1925,7 +2962,7 @@ public class PveClient : PveClientBase
                     /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
                     /// <param name="rename">Rename an existing alias.</param>
                     /// <returns></returns>
-                    public async Task<Result> UpdateAlias(string cidr, string comment = null, string digest = null, string rename = null)
+                    public async Task<Result> UpdateAlias(string cidr = null, string comment = null, string digest = null, string rename = null)
                     {
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("cidr", cidr);
@@ -2111,9 +3148,9 @@ public class PveClient : PveClientBase
                 /// <param name="mode">Backup mode.
                 ///   Enum: snapshot,suspend,stop</param>
                 /// <param name="node">Only run if executed on this node.</param>
-                /// <param name="notes_template">Template string for generating notes for the backup(s). It can contain variables which will be replaced by their values. Currently supported are {{cluster}}, {{guestname}}, {{node}}, and {{vmid}}, but more might be added in the future. Needs to be a single line, newline and backslash need to be escaped as '\n' and '\\' respectively.</param>
-                /// <param name="notification_mode">Determine which notification system to use. If set to 'legacy-sendmail', vzdump will consider the mailto/mailnotification parameters and send emails to the specified address(es) via the 'sendmail' command. If set to 'notification-system', a notification will be sent via PVE's notification system, and the mailto and mailnotification will be ignored. If set to 'auto' (default setting), an email will be sent if mailto is set, and the notification system will be used if not.
-                ///   Enum: auto,legacy-sendmail,notification-system</param>
+                /// <param name="notes_template">Template string for generating notes for the backup(s). It can contain variables which will be replaced by their values. Currently supported are {{cluster}}, {{guestname}}, {{node}}, {{uid}}, and {{vmid}}, but more might be added in the future. Needs to be a single line, newline and backslash need to be escaped as '\n' and '\\' respectively.</param>
+                /// <param name="notification_mode">Determine which notification system to use. If set to 'legacy-sendmail', vzdump will consider the mailto/mailnotification parameters and send emails to the specified address(es) via the 'sendmail' command. If set to 'notification-system', a notification will be sent via PVE's notification system, and the mailto and mailnotification will be ignored. If set to 'auto' (default setting), an email will be sent if mailto is set, and the notification system will be used if not. If set to 'none', no notification will be sent.
+                ///   Enum: auto,legacy-sendmail,notification-system,none</param>
                 /// <param name="pbs_change_detection_mode">PBS mode used to detect file changes and switch encoding format for container backups.
                 ///   Enum: legacy,data,metadata</param>
                 /// <param name="performance">Other performance-related settings.</param>
@@ -2207,9 +3244,9 @@ public class PveClient : PveClientBase
             /// <param name="mode">Backup mode.
             ///   Enum: snapshot,suspend,stop</param>
             /// <param name="node">Only run if executed on this node.</param>
-            /// <param name="notes_template">Template string for generating notes for the backup(s). It can contain variables which will be replaced by their values. Currently supported are {{cluster}}, {{guestname}}, {{node}}, and {{vmid}}, but more might be added in the future. Needs to be a single line, newline and backslash need to be escaped as '\n' and '\\' respectively.</param>
-            /// <param name="notification_mode">Determine which notification system to use. If set to 'legacy-sendmail', vzdump will consider the mailto/mailnotification parameters and send emails to the specified address(es) via the 'sendmail' command. If set to 'notification-system', a notification will be sent via PVE's notification system, and the mailto and mailnotification will be ignored. If set to 'auto' (default setting), an email will be sent if mailto is set, and the notification system will be used if not.
-            ///   Enum: auto,legacy-sendmail,notification-system</param>
+            /// <param name="notes_template">Template string for generating notes for the backup(s). It can contain variables which will be replaced by their values. Currently supported are {{cluster}}, {{guestname}}, {{node}}, {{uid}}, and {{vmid}}, but more might be added in the future. Needs to be a single line, newline and backslash need to be escaped as '\n' and '\\' respectively.</param>
+            /// <param name="notification_mode">Determine which notification system to use. If set to 'legacy-sendmail', vzdump will consider the mailto/mailnotification parameters and send emails to the specified address(es) via the 'sendmail' command. If set to 'notification-system', a notification will be sent via PVE's notification system, and the mailto and mailnotification will be ignored. If set to 'auto' (default setting), an email will be sent if mailto is set, and the notification system will be used if not. If set to 'none', no notification will be sent.
+            ///   Enum: auto,legacy-sendmail,notification-system,none</param>
             /// <param name="pbs_change_detection_mode">PBS mode used to detect file changes and switch encoding format for container backups.
             ///   Enum: legacy,data,metadata</param>
             /// <param name="performance">Other performance-related settings.</param>
@@ -2377,12 +3414,19 @@ public class PveClient : PveClientBase
                         /// <summary>
                         /// Request resource migration (online) to another node.
                         /// </summary>
+                        /// <param name="resource_type">The resource type. Automatically determined from the service ID.
+                        ///   Enum: ct,vm</param>
                         /// <param name="node">Target node.</param>
+                        /// <param name="skip_config_check">For intra-cluster migration. Skip checking if the configuration can be parsed successfully by the target. Using this flag can lead to dropped or ignored configuration options if the target is too old to parse them.</param>
+                        /// <param name="with_conntrack_state">Whether to migrate conntrack entries for running VMs.</param>
                         /// <returns></returns>
-                        public async Task<Result> Migrate(string node)
+                        public async Task<Result> Migrate(string resource_type, string node, bool? skip_config_check = null, bool? with_conntrack_state = null)
                         {
                             var parameters = new Dictionary<string, object>();
+                            parameters.Add("resource-type", resource_type);
                             parameters.Add("node", node);
+                            parameters.Add("skip-config-check", skip_config_check);
+                            parameters.Add("with-conntrack-state", with_conntrack_state);
                             return await _client.CreateAsync($"/cluster/ha/resources/{_sid}/migrate", parameters);
                         }
                     }
@@ -2850,7 +3894,7 @@ public class PveClient : PveClientBase
                     /// Update ACME plugin configuration.
                     /// </summary>
                     /// <param name="api">API plugin name
-                    ///   Enum: 1984hosting,acmedns,acmeproxy,active24,ad,ali,alviy,anx,artfiles,arvan,aurora,autodns,aws,azion,azure,beget,bookmyname,bunny,cf,clouddns,cloudns,cn,conoha,constellix,cpanel,curanet,cyon,da,ddnss,desec,df,dgon,dnsexit,dnshome,dnsimple,dnsservices,doapi,domeneshop,dp,dpi,dreamhost,duckdns,durabledns,dyn,dynu,dynv6,easydns,edgecenter,edgedns,euserv,exoscale,fornex,freedns,freemyip,gandi_livedns,gcloud,gcore,gd,geoscaling,googledomains,he,he_ddns,hetzner,hetznercloud,hexonet,hostingde,huaweicloud,infoblox,infomaniak,internetbs,inwx,ionos,ionos_cloud,ipv64,ispconfig,jd,joker,kappernet,kas,kinghost,knot,la,leaseweb,lexicon,limacity,linode,linode_v4,loopia,lua,maradns,me,miab,mijnhost,misaka,myapi,mydevil,mydnsjp,mythic_beasts,namecheap,namecom,namesilo,nanelo,nederhost,neodigit,netcup,netlify,nic,njalla,nm,nsd,nsone,nsupdate,nw,oci,omglol,one,online,openprovider,openprovider_rest,openstack,opnsense,ovh,pdns,pleskxml,pointhq,porkbun,rackcorp,rackspace,rage4,rcode0,regru,scaleway,schlundtech,selectel,selfhost,servercow,simply,spaceship,technitium,tele3,tencent,timeweb,transip,udr,ultra,unoeuro,variomedia,veesp,vercel,vscale,vultr,websupport,west_cn,world4you,yandex360,yc,zilore,zone,zoneedit,zonomi</param>
+                    ///   Enum: 1984hosting,acmedns,acmeproxy,active24,ad,ali,alviy,anx,artfiles,arubabusiness,arvan,aurora,autodns,aws,azion,azure,baidu,beget,bh,bhosted,bookmyname,bunny,calrissia,cdmon,cf,clouddns,cloudns,cn,comlaude,conoha,constellix,cpanel,cpanel_uapi,creoline,curanet,cyon,czechia,da,ddnss,desec,df,dgon,dnsexit,dnshome,dnsimple,dnsmint,dnsservices,doapi,domeneshop,dp,dpi,dreamhost,duckdns,durabledns,dyn,dynu,dynv6,easydns,edgecenter,edgedns,efficientip,eurodns,euserv,exoscale,firestorm,fornex,freedns,freemyip,gandi_livedns,gcloud,gcore,gd,geoscaling,glesys,gname,googledomains,he,he_ddns,hestiacp,hetznercloud,hexonet,hostingde,hostinger,hostup,huaweicloud,hw,infoblox,infoblox_uddi,infomaniak,internetbs,inwx,ionos,ionos_cloud,ipprojects,ipv64,ispconfig,jd,joker,kappernet,kas,kinghost,knot,la,laodc,leaseweb,level27,lexicon,limacity,linode_v4,loopia,lua,maradns,me,mgwm,miab,mijnhost,misaka,muumuu,myapi,mydevil,mydnsjp,myloc,mythic_beasts,namecheap,namecom,namesilo,nanelo,nederhost,neodigit,netcup,netlify,nexdns,nic,njalla,nm,nsd,nsone,nsupdate,nw,oci,omglol,one,online,openprovider,openprovider_rest,openstack,opnsense,opteamax,optidata,opusdns,ovh,pdns,pleskxml,pointhq,porkbun,poweradmin,qc,rackcorp,rackspace,rage4,rcode0,regru,rltx,scaleway,schlundtech,selectel,selfhost,servercow,simply,sitehost,sotoon,spaceship,subreg,technitium,tele3,tencent,timeweb,transip,udr,ultra,unoeuro,variomedia,veesp,vercel,virakcloud,volcengine,vscale,vultr,websupport,wedos,west_cn,world4you,yandex360,yc,zilore,zone,zoneedit,zonomi</param>
                     /// <param name="data">DNS plugin data. (base64 encoded)</param>
                     /// <param name="delete">A list of settings you want to delete.</param>
                     /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
@@ -2890,7 +3934,7 @@ public class PveClient : PveClientBase
                 /// <param name="type">ACME challenge type.
                 ///   Enum: dns,standalone</param>
                 /// <param name="api">API plugin name
-                ///   Enum: 1984hosting,acmedns,acmeproxy,active24,ad,ali,alviy,anx,artfiles,arvan,aurora,autodns,aws,azion,azure,beget,bookmyname,bunny,cf,clouddns,cloudns,cn,conoha,constellix,cpanel,curanet,cyon,da,ddnss,desec,df,dgon,dnsexit,dnshome,dnsimple,dnsservices,doapi,domeneshop,dp,dpi,dreamhost,duckdns,durabledns,dyn,dynu,dynv6,easydns,edgecenter,edgedns,euserv,exoscale,fornex,freedns,freemyip,gandi_livedns,gcloud,gcore,gd,geoscaling,googledomains,he,he_ddns,hetzner,hetznercloud,hexonet,hostingde,huaweicloud,infoblox,infomaniak,internetbs,inwx,ionos,ionos_cloud,ipv64,ispconfig,jd,joker,kappernet,kas,kinghost,knot,la,leaseweb,lexicon,limacity,linode,linode_v4,loopia,lua,maradns,me,miab,mijnhost,misaka,myapi,mydevil,mydnsjp,mythic_beasts,namecheap,namecom,namesilo,nanelo,nederhost,neodigit,netcup,netlify,nic,njalla,nm,nsd,nsone,nsupdate,nw,oci,omglol,one,online,openprovider,openprovider_rest,openstack,opnsense,ovh,pdns,pleskxml,pointhq,porkbun,rackcorp,rackspace,rage4,rcode0,regru,scaleway,schlundtech,selectel,selfhost,servercow,simply,spaceship,technitium,tele3,tencent,timeweb,transip,udr,ultra,unoeuro,variomedia,veesp,vercel,vscale,vultr,websupport,west_cn,world4you,yandex360,yc,zilore,zone,zoneedit,zonomi</param>
+                ///   Enum: 1984hosting,acmedns,acmeproxy,active24,ad,ali,alviy,anx,artfiles,arubabusiness,arvan,aurora,autodns,aws,azion,azure,baidu,beget,bh,bhosted,bookmyname,bunny,calrissia,cdmon,cf,clouddns,cloudns,cn,comlaude,conoha,constellix,cpanel,cpanel_uapi,creoline,curanet,cyon,czechia,da,ddnss,desec,df,dgon,dnsexit,dnshome,dnsimple,dnsmint,dnsservices,doapi,domeneshop,dp,dpi,dreamhost,duckdns,durabledns,dyn,dynu,dynv6,easydns,edgecenter,edgedns,efficientip,eurodns,euserv,exoscale,firestorm,fornex,freedns,freemyip,gandi_livedns,gcloud,gcore,gd,geoscaling,glesys,gname,googledomains,he,he_ddns,hestiacp,hetznercloud,hexonet,hostingde,hostinger,hostup,huaweicloud,hw,infoblox,infoblox_uddi,infomaniak,internetbs,inwx,ionos,ionos_cloud,ipprojects,ipv64,ispconfig,jd,joker,kappernet,kas,kinghost,knot,la,laodc,leaseweb,level27,lexicon,limacity,linode_v4,loopia,lua,maradns,me,mgwm,miab,mijnhost,misaka,muumuu,myapi,mydevil,mydnsjp,myloc,mythic_beasts,namecheap,namecom,namesilo,nanelo,nederhost,neodigit,netcup,netlify,nexdns,nic,njalla,nm,nsd,nsone,nsupdate,nw,oci,omglol,one,online,openprovider,openprovider_rest,openstack,opnsense,opteamax,optidata,opusdns,ovh,pdns,pleskxml,pointhq,porkbun,poweradmin,qc,rackcorp,rackspace,rage4,rcode0,regru,rltx,scaleway,schlundtech,selectel,selfhost,servercow,simply,sitehost,sotoon,spaceship,subreg,technitium,tele3,tencent,timeweb,transip,udr,ultra,unoeuro,variomedia,veesp,vercel,virakcloud,volcengine,vscale,vultr,websupport,wedos,west_cn,world4you,yandex360,yc,zilore,zone,zoneedit,zonomi</param>
                 /// <param name="data">DNS plugin data. (base64 encoded)</param>
                 /// <param name="disable">Flag to disable the config.</param>
                 /// <param name="nodes">List of cluster node names.</param>
@@ -3134,7 +4178,7 @@ public class PveClient : PveClientBase
                 /// <param name="service_type">Ceph daemon type to restart cluster-wide.
                 ///   Enum: mon,mgr,mds,osd</param>
                 /// <param name="dry_run">Log the plan (which daemons would be restarted, in what order) without actually doing anything.</param>
-                /// <param name="force">Proceed past a HEALTH_WARN with non-benign checks like PG_DEGRADED, SLOW_OPS, or MON_DOWN. A blocking HEALTH_ERR is fatal regardless of this flag. Checks that ceph reports as muted, and checks known to be harmless for a rolling restart, never block and are named in the task log. The cluster-wide OSD map flags are only ever evaluated for an OSD restart, since they govern nothing a mon, mgr or mds restart touches. The operator is responsible for confirming the cluster is stable enough to absorb a rolling restart.</param>
+                /// <param name="force">Proceed past a HEALTH_WARN with non-benign checks like PG_DEGRADED, SLOW_OPS, or MON_DOWN. A blocking HEALTH_ERR is fatal regardless of this flag. Checks that ceph reports as muted, and checks known to be harmless for a rolling restart, never block and are named in the task log. The cluster-wide OSD map flags are only ever evaluated for an OSD restart, since they govern nothing a mon, mgr or mds restart touches. Likewise, a missing active manager (MGR_DOWN) only blocks an OSD restart, as only the OSD safety check needs a manager. The operator is responsible for confirming the cluster is stable enough to absorb a rolling restart.</param>
                 /// <param name="only_outdated">OSDs only: restart only OSDs whose running version differs from the locally-installed ceph-osd binary on their host. Forwarded to each per-node sub-task so the per-host installed version is used (a partial upgrade where one host is on a newer build is handled correctly).</param>
                 /// <param name="timeout">Per-daemon timeout (in seconds) for the up-wait phase. Note: for daemons on remote nodes the same timeout also bounds the remote restart task, so the per-daemon budget can be up to 2x this value. Default sized for slow MDS journal replay or MON paxos settle on busy clusters; bump higher if the cluster routinely takes longer to stabilize after a daemon restart.</param>
                 /// <returns></returns>
@@ -3194,6 +4238,7 @@ public class PveClient : PveClientBase
                 /// <summary>
                 /// Set/Unset multiple Ceph flags at once. Each flag is a top-level optional boolean: passing true sets the flag, false unsets it, omitting it leaves the current state untouched. Runs as a worker task; returns a UPID to follow.
                 /// </summary>
+                /// <param name="noautoscale">The PG autoscaler does not change the number of PGs of any pool.</param>
                 /// <param name="nobackfill">Backfilling of PGs is suspended.</param>
                 /// <param name="nodeep_scrub">Deep Scrubbing is disabled.</param>
                 /// <param name="nodown">OSD failure reports are being ignored, such that the monitors will not mark OSDs down.</param>
@@ -3206,9 +4251,10 @@ public class PveClient : PveClientBase
                 /// <param name="noup">OSDs are not allowed to start.</param>
                 /// <param name="pause">Pauses read and writes.</param>
                 /// <returns></returns>
-                public async Task<Result> SetFlags(bool? nobackfill = null, bool? nodeep_scrub = null, bool? nodown = null, bool? noin = null, bool? noout = null, bool? norebalance = null, bool? norecover = null, bool? noscrub = null, bool? notieragent = null, bool? noup = null, bool? pause = null)
+                public async Task<Result> SetFlags(bool? noautoscale = null, bool? nobackfill = null, bool? nodeep_scrub = null, bool? nodown = null, bool? noin = null, bool? noout = null, bool? norebalance = null, bool? norecover = null, bool? noscrub = null, bool? notieragent = null, bool? noup = null, bool? pause = null)
                 {
                     var parameters = new Dictionary<string, object>();
+                    parameters.Add("noautoscale", noautoscale);
                     parameters.Add("nobackfill", nobackfill);
                     parameters.Add("nodeep-scrub", nodeep_scrub);
                     parameters.Add("nodown", nodown);
@@ -3270,6 +4316,175 @@ public class PveClient : PveClientBase
             /// </summary>
             /// <returns></returns>
             public async Task<Result> Cephindex() { return await _client.GetAsync($"/cluster/ceph"); }
+        }
+        /// <summary>
+        /// Multipath
+        /// </summary>
+        public class PveMultipath
+        {
+            private readonly PveClient _client;
+
+            internal PveMultipath(PveClient client) { _client = client; }
+            private PveOverrides _overrides;
+            /// <summary>
+            /// Overrides
+            /// </summary>
+            public PveOverrides Overrides => _overrides ??= new(_client);
+            private PveWwid _wwid;
+            /// <summary>
+            /// Wwid
+            /// </summary>
+            public PveWwid Wwid => _wwid ??= new(_client);
+            /// <summary>
+            /// Overrides
+            /// </summary>
+            public class PveOverrides
+            {
+                private readonly PveClient _client;
+
+                internal PveOverrides(PveClient client) { _client = client; }
+                /// <summary>
+                /// Read the verbatim multipath.conf override sections.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> ReadOverrides() { return await _client.GetAsync($"/cluster/multipath/overrides"); }
+                /// <summary>
+                /// Set the verbatim multipath.conf sections for hardware-specific settings: 'devices', 'overrides', 'defaults', 'blacklist' and 'blacklist_exceptions' blocks, for example a 'devices' section with 'device' subsections.
+                /// </summary>
+                /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+                /// <param name="overrides">Verbatim override sections. Omit to clear them.</param>
+                /// <returns></returns>
+                public async Task<Result> SetOverrides(string digest = null, string overrides = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("digest", digest);
+                    parameters.Add("overrides", overrides);
+                    return await _client.SetAsync($"/cluster/multipath/overrides", parameters);
+                }
+            }
+            /// <summary>
+            /// Wwid
+            /// </summary>
+            public class PveWwid
+            {
+                private readonly PveClient _client;
+
+                internal PveWwid(PveClient client) { _client = client; }
+                /// <summary>
+                /// WwidItem
+                /// </summary>
+                public PveWwidItem this[object wwid] => new(_client, wwid);
+                /// <summary>
+                /// WwidItem
+                /// </summary>
+                public class PveWwidItem
+                {
+                    private readonly PveClient _client;
+                    private readonly object _wwid;
+                    internal PveWwidItem(PveClient client, object wwid) { _client = client; _wwid = wwid; }
+                    /// <summary>
+                    /// Remove an explicit multipath entry without changing node allow-lists.
+                    /// </summary>
+                    /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+                    /// <returns></returns>
+                    public async Task<Result> RemoveWwid(string digest = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("digest", digest);
+                        return await _client.DeleteAsync($"/cluster/multipath/wwid/{_wwid}", parameters);
+                    }
+                    /// <summary>
+                    /// Read the explicit multipath entry of a WWID, with the digest of the configuration it was read from.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> ReadWwid() { return await _client.GetAsync($"/cluster/multipath/wwid/{_wwid}"); }
+                    /// <summary>
+                    /// Update the alias, node restriction, and per-LUN settings of an explicit multipath entry.
+                    /// </summary>
+                    /// <param name="alias">The name of the multipath map.</param>
+                    /// <param name="delete">Comma-separated list of settings to unset.</param>
+                    /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+                    /// <param name="no_path_retry">The action or number of retries when all paths are down.</param>
+                    /// <param name="nodes">The nodes that should assemble the map, or all nodes when unset.</param>
+                    /// <param name="paths_expected">The number of paths each node should have to the LUN. A node with fewer paths reports the LUN as degraded.</param>
+                    /// <returns></returns>
+                    public async Task<Result> UpdateWwid(string alias = null, string delete = null, string digest = null, string no_path_retry = null, string nodes = null, int? paths_expected = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("alias", alias);
+                        parameters.Add("delete", delete);
+                        parameters.Add("digest", digest);
+                        parameters.Add("no-path-retry", no_path_retry);
+                        parameters.Add("nodes", nodes);
+                        parameters.Add("paths-expected", paths_expected);
+                        return await _client.SetAsync($"/cluster/multipath/wwid/{_wwid}", parameters);
+                    }
+                }
+                /// <summary>
+                /// List the explicit multipath entries with their alias and per-LUN settings.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> WwidIndex() { return await _client.GetAsync($"/cluster/multipath/wwid"); }
+                /// <summary>
+                /// Add an explicit multipath entry for a LUN, with an optional alias, node restriction, and per-LUN settings. For a LUN of an iSCSI storage with multipath enabled, an entry is only needed to set an alias or per-LUN settings. The entry keeps the LUN managed even if the storage's 'managed-multipath' option is disabled.
+                /// </summary>
+                /// <param name="wwid">The WWID of the LUN to manage via multipath.</param>
+                /// <param name="alias">The name of the multipath map.</param>
+                /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+                /// <param name="no_path_retry">The action or number of retries when all paths are down.</param>
+                /// <param name="nodes">The nodes that should assemble the map, or all nodes when unset.</param>
+                /// <param name="paths_expected">The number of paths each node should have to the LUN. A node with fewer paths reports the LUN as degraded.</param>
+                /// <returns></returns>
+                public async Task<Result> AddWwid(string wwid, string alias = null, string digest = null, string no_path_retry = null, string nodes = null, int? paths_expected = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("wwid", wwid);
+                    parameters.Add("alias", alias);
+                    parameters.Add("digest", digest);
+                    parameters.Add("no-path-retry", no_path_retry);
+                    parameters.Add("nodes", nodes);
+                    parameters.Add("paths-expected", paths_expected);
+                    return await _client.CreateAsync($"/cluster/multipath/wwid", parameters);
+                }
+            }
+            /// <summary>
+            /// Directory index.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Index() { return await _client.GetAsync($"/cluster/multipath"); }
+        }
+        /// <summary>
+        /// San
+        /// </summary>
+        public class PveSan
+        {
+            private readonly PveClient _client;
+
+            internal PveSan(PveClient client) { _client = client; }
+            private PveStatus _status;
+            /// <summary>
+            /// Status
+            /// </summary>
+            public PveStatus Status => _status ??= new(_client);
+            /// <summary>
+            /// Status
+            /// </summary>
+            public class PveStatus
+            {
+                private readonly PveClient _client;
+
+                internal PveStatus(PveClient client) { _client = client; }
+                /// <summary>
+                /// Report the SAN status of the nodes, with their initiator names, and the multipath health of each LUN on each node, with as summary the worst known state among the nodes that should see or report the LUN. Nodes whose state is unknown are not counted.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> Status() { return await _client.GetAsync($"/cluster/san/status"); }
+            }
+            /// <summary>
+            /// Directory index.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Index() { return await _client.GetAsync($"/cluster/san"); }
         }
         /// <summary>
         /// Jobs
@@ -4173,7 +5388,7 @@ public class PveClient : PveClientBase
                             /// Update sdn subnet object configuration.
                             /// </summary>
                             /// <param name="delete">A list of settings you want to delete.</param>
-                            /// <param name="dhcp_dns_server">IP address for the DNS server</param>
+                            /// <param name="dhcp_dns_server">DNS server IP address. Must use the same address family as the subnet.</param>
                             /// <param name="dhcp_range">A list of DHCP ranges for this subnet</param>
                             /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
                             /// <param name="dnszoneprefix">dns domain zone prefix  ex: 'adm' -&gt; &lt;hostname&gt;.adm.mydomain.com</param>
@@ -4214,7 +5429,7 @@ public class PveClient : PveClientBase
                         /// <param name="subnet">The SDN subnet object identifier.</param>
                         /// <param name="type">
                         ///   Enum: subnet</param>
-                        /// <param name="dhcp_dns_server">IP address for the DNS server</param>
+                        /// <param name="dhcp_dns_server">DNS server IP address. Must use the same address family as the subnet.</param>
                         /// <param name="dhcp_range">A list of DHCP ranges for this subnet</param>
                         /// <param name="dnszoneprefix">dns domain zone prefix  ex: 'adm' -&gt; &lt;hostname&gt;.adm.mydomain.com</param>
                         /// <param name="gateway">Subnet Gateway: Will be assign on vnet for layer3 zones</param>
@@ -4247,47 +5462,47 @@ public class PveClient : PveClientBase
                         /// Delete IP Mappings in a VNet
                         /// </summary>
                         /// <param name="ip">The IP address to delete</param>
-                        /// <param name="zone">The SDN zone object identifier.</param>
                         /// <param name="mac">Unicast MAC address.</param>
+                        /// <param name="zone">DEPRECATED: value is ignored and parameter will be removed with PVE 10</param>
                         /// <returns></returns>
-                        public async Task<Result> Ipdelete(string ip, string zone, string mac = null)
+                        public async Task<Result> Ipdelete(string ip, string mac = null, string zone = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("ip", ip);
-                            parameters.Add("zone", zone);
                             parameters.Add("mac", mac);
+                            parameters.Add("zone", zone);
                             return await _client.DeleteAsync($"/cluster/sdn/vnets/{_vnet}/ips", parameters);
                         }
                         /// <summary>
                         /// Create IP Mapping in a VNet
                         /// </summary>
                         /// <param name="ip">The IP address to associate with the given MAC address</param>
-                        /// <param name="zone">The SDN zone object identifier.</param>
                         /// <param name="mac">Unicast MAC address.</param>
+                        /// <param name="zone">DEPRECATED: value is ignored and parameter will be removed with PVE 10</param>
                         /// <returns></returns>
-                        public async Task<Result> Ipcreate(string ip, string zone, string mac = null)
+                        public async Task<Result> Ipcreate(string ip, string mac = null, string zone = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("ip", ip);
-                            parameters.Add("zone", zone);
                             parameters.Add("mac", mac);
+                            parameters.Add("zone", zone);
                             return await _client.CreateAsync($"/cluster/sdn/vnets/{_vnet}/ips", parameters);
                         }
                         /// <summary>
                         /// Update IP Mapping in a VNet
                         /// </summary>
                         /// <param name="ip">The IP address to associate with the given MAC address</param>
-                        /// <param name="zone">The SDN zone object identifier.</param>
                         /// <param name="mac">Unicast MAC address.</param>
                         /// <param name="vmid">The (unique) ID of the VM.</param>
+                        /// <param name="zone">DEPRECATED: value is ignored and parameter will be removed with PVE 10</param>
                         /// <returns></returns>
-                        public async Task<Result> Ipupdate(string ip, string zone, string mac = null, int? vmid = null)
+                        public async Task<Result> Ipupdate(string ip, string mac = null, int? vmid = null, string zone = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("ip", ip);
-                            parameters.Add("zone", zone);
                             parameters.Add("mac", mac);
                             parameters.Add("vmid", vmid);
+                            parameters.Add("zone", zone);
                             return await _client.SetAsync($"/cluster/sdn/vnets/{_vnet}/ips", parameters);
                         }
                     }
@@ -4432,6 +5647,8 @@ public class PveClient : PveClientBase
                     /// <param name="bridge">The bridge for which VLANs should be managed.</param>
                     /// <param name="bridge_disable_mac_learning">Disable auto mac learning.</param>
                     /// <param name="controller">Controller for this zone.</param>
+                    /// <param name="ct_zone">Conntrack zone of the dedicated VRF, assigned automatically.</param>
+                    /// <param name="dedicated_vrf">Create a dedicated VRF for the zone.</param>
                     /// <param name="delete">A list of settings you want to delete.</param>
                     /// <param name="dhcp">Type of the DHCP backend for this zone
                     ///   Enum: dnsmasq</param>
@@ -4451,6 +5668,7 @@ public class PveClient : PveClientBase
                     /// <param name="nodes">List of cluster node names.</param>
                     /// <param name="peers">Comma-separated list of peers, that are part of the VXLAN zone. Usually the IPs of the nodes.</param>
                     /// <param name="reversedns">reverse dns api server</param>
+                    /// <param name="route">Static routes of a simple zone, installed in its dedicated VRF, which they require.</param>
                     /// <param name="rt_import">List of Route Targets that should be imported into the VRF of the zone.</param>
                     /// <param name="secondary_controllers">Additional controllers.</param>
                     /// <param name="tag">Service-VLAN Tag (outer VLAN)</param>
@@ -4459,13 +5677,15 @@ public class PveClient : PveClientBase
                     /// <param name="vrf_vxlan">VNI for the zone VRF.</param>
                     /// <param name="vxlan_port">UDP port that should be used for the VXLAN tunnel (default 4789).</param>
                     /// <returns></returns>
-                    public async Task<Result> Update(bool? advertise_subnets = null, string bridge = null, bool? bridge_disable_mac_learning = null, string controller = null, string delete = null, string dhcp = null, string digest = null, bool? disable_arp_nd_suppression = null, string dns = null, string dnszone = null, int? dp_id = null, string exitnodes = null, bool? exitnodes_local_routing = null, string exitnodes_primary = null, string fabric = null, string ipam = null, string lock_token = null, string mac = null, int? mtu = null, string nodes = null, string peers = null, string reversedns = null, string rt_import = null, IEnumerable<object> secondary_controllers = null, int? tag = null, string vlan_protocol = null, int? vrf_vxlan = null, int? vxlan_port = null)
+                    public async Task<Result> Update(bool? advertise_subnets = null, string bridge = null, bool? bridge_disable_mac_learning = null, string controller = null, int? ct_zone = null, bool? dedicated_vrf = null, string delete = null, string dhcp = null, string digest = null, bool? disable_arp_nd_suppression = null, string dns = null, string dnszone = null, int? dp_id = null, string exitnodes = null, bool? exitnodes_local_routing = null, string exitnodes_primary = null, string fabric = null, string ipam = null, string lock_token = null, string mac = null, int? mtu = null, string nodes = null, string peers = null, string reversedns = null, IEnumerable<object> route = null, string rt_import = null, IEnumerable<object> secondary_controllers = null, int? tag = null, string vlan_protocol = null, int? vrf_vxlan = null, int? vxlan_port = null)
                     {
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("advertise-subnets", advertise_subnets);
                         parameters.Add("bridge", bridge);
                         parameters.Add("bridge-disable-mac-learning", bridge_disable_mac_learning);
                         parameters.Add("controller", controller);
+                        parameters.Add("ct-zone", ct_zone);
+                        parameters.Add("dedicated-vrf", dedicated_vrf);
                         parameters.Add("delete", delete);
                         parameters.Add("dhcp", dhcp);
                         parameters.Add("digest", digest);
@@ -4484,6 +5704,7 @@ public class PveClient : PveClientBase
                         parameters.Add("nodes", nodes);
                         parameters.Add("peers", peers);
                         parameters.Add("reversedns", reversedns);
+                        parameters.Add("route", route);
                         parameters.Add("rt-import", rt_import);
                         parameters.Add("secondary-controllers", secondary_controllers);
                         parameters.Add("tag", tag);
@@ -4519,6 +5740,8 @@ public class PveClient : PveClientBase
                 /// <param name="bridge">The bridge for which VLANs should be managed.</param>
                 /// <param name="bridge_disable_mac_learning">Disable auto mac learning.</param>
                 /// <param name="controller">Controller for this zone.</param>
+                /// <param name="ct_zone">Conntrack zone of the dedicated VRF, assigned automatically.</param>
+                /// <param name="dedicated_vrf">Create a dedicated VRF for the zone.</param>
                 /// <param name="dhcp">Type of the DHCP backend for this zone
                 ///   Enum: dnsmasq</param>
                 /// <param name="disable_arp_nd_suppression">Suppress IPv4 ARP &amp;&amp; IPv6 Neighbour Discovery messages.</param>
@@ -4536,6 +5759,7 @@ public class PveClient : PveClientBase
                 /// <param name="nodes">List of cluster node names.</param>
                 /// <param name="peers">Comma-separated list of peers, that are part of the VXLAN zone. Usually the IPs of the nodes.</param>
                 /// <param name="reversedns">reverse dns api server</param>
+                /// <param name="route">Static routes of a simple zone, installed in its dedicated VRF, which they require.</param>
                 /// <param name="rt_import">List of Route Targets that should be imported into the VRF of the zone.</param>
                 /// <param name="secondary_controllers">Additional controllers.</param>
                 /// <param name="tag">Service-VLAN Tag (outer VLAN)</param>
@@ -4544,7 +5768,7 @@ public class PveClient : PveClientBase
                 /// <param name="vrf_vxlan">VNI for the zone VRF.</param>
                 /// <param name="vxlan_port">UDP port that should be used for the VXLAN tunnel (default 4789).</param>
                 /// <returns></returns>
-                public async Task<Result> Create(string type, string zone, bool? advertise_subnets = null, string bridge = null, bool? bridge_disable_mac_learning = null, string controller = null, string dhcp = null, bool? disable_arp_nd_suppression = null, string dns = null, string dnszone = null, int? dp_id = null, string exitnodes = null, bool? exitnodes_local_routing = null, string exitnodes_primary = null, string fabric = null, string ipam = null, string lock_token = null, string mac = null, int? mtu = null, string nodes = null, string peers = null, string reversedns = null, string rt_import = null, IEnumerable<object> secondary_controllers = null, int? tag = null, string vlan_protocol = null, int? vrf_vxlan = null, int? vxlan_port = null)
+                public async Task<Result> Create(string type, string zone, bool? advertise_subnets = null, string bridge = null, bool? bridge_disable_mac_learning = null, string controller = null, int? ct_zone = null, bool? dedicated_vrf = null, string dhcp = null, bool? disable_arp_nd_suppression = null, string dns = null, string dnszone = null, int? dp_id = null, string exitnodes = null, bool? exitnodes_local_routing = null, string exitnodes_primary = null, string fabric = null, string ipam = null, string lock_token = null, string mac = null, int? mtu = null, string nodes = null, string peers = null, string reversedns = null, IEnumerable<object> route = null, string rt_import = null, IEnumerable<object> secondary_controllers = null, int? tag = null, string vlan_protocol = null, int? vrf_vxlan = null, int? vxlan_port = null)
                 {
                     var parameters = new Dictionary<string, object>();
                     parameters.Add("type", type);
@@ -4553,6 +5777,8 @@ public class PveClient : PveClientBase
                     parameters.Add("bridge", bridge);
                     parameters.Add("bridge-disable-mac-learning", bridge_disable_mac_learning);
                     parameters.Add("controller", controller);
+                    parameters.Add("ct-zone", ct_zone);
+                    parameters.Add("dedicated-vrf", dedicated_vrf);
                     parameters.Add("dhcp", dhcp);
                     parameters.Add("disable-arp-nd-suppression", disable_arp_nd_suppression);
                     parameters.Add("dns", dns);
@@ -4569,6 +5795,7 @@ public class PveClient : PveClientBase
                     parameters.Add("nodes", nodes);
                     parameters.Add("peers", peers);
                     parameters.Add("reversedns", reversedns);
+                    parameters.Add("route", route);
                     parameters.Add("rt-import", rt_import);
                     parameters.Add("secondary-controllers", secondary_controllers);
                     parameters.Add("tag", tag);
@@ -5025,8 +6252,9 @@ public class PveClient : PveClientBase
                         /// <param name="lock_token">the token for unlocking the global SDN configuration</param>
                         /// <param name="persistent_keepalive">A seconds interval, between 1 and 65535 inclusive, of how often to send an authenticated empty packet to the peer for the purpose of keeping a stateful firewall or NAT mapping valid persistently. For example, if the interface very rarely sends traffic, but it might at anytime receive traffic from another node, and it is behind NAT, the interface might benefit from having a persistent keepalive interval of 25 seconds. If unset or set to 0, it is turned off</param>
                         /// <param name="route_filter">A prefix list that should be used for filtering routes that are to be installed into the kernel routing table</param>
+                        /// <param name="zone">Simple zone whose VRF contains this fabric.</param>
                         /// <returns></returns>
-                        public async Task<Result> UpdateFabric(IEnumerable<object> delete, string protocol, IEnumerable<object> redistribute, string area = null, float? csnp_interval = null, string digest = null, float? hello_interval = null, string ip6_prefix = null, string ip_prefix = null, string lock_token = null, float? persistent_keepalive = null, string route_filter = null)
+                        public async Task<Result> UpdateFabric(IEnumerable<object> delete, string protocol, IEnumerable<object> redistribute, string area = null, float? csnp_interval = null, string digest = null, float? hello_interval = null, string ip6_prefix = null, string ip_prefix = null, string lock_token = null, float? persistent_keepalive = null, string route_filter = null, string zone = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("delete", delete);
@@ -5041,6 +6269,7 @@ public class PveClient : PveClientBase
                             parameters.Add("lock-token", lock_token);
                             parameters.Add("persistent_keepalive", persistent_keepalive);
                             parameters.Add("route_filter", route_filter);
+                            parameters.Add("zone", zone);
                             return await _client.SetAsync($"/cluster/sdn/fabrics/fabric/{_id}", parameters);
                         }
                     }
@@ -5073,8 +6302,9 @@ public class PveClient : PveClientBase
                     /// <param name="lock_token">the token for unlocking the global SDN configuration</param>
                     /// <param name="persistent_keepalive">A seconds interval, between 1 and 65535 inclusive, of how often to send an authenticated empty packet to the peer for the purpose of keeping a stateful firewall or NAT mapping valid persistently. For example, if the interface very rarely sends traffic, but it might at anytime receive traffic from another node, and it is behind NAT, the interface might benefit from having a persistent keepalive interval of 25 seconds. If unset or set to 0, it is turned off</param>
                     /// <param name="route_filter">A prefix list that should be used for filtering routes that are to be installed into the kernel routing table</param>
+                    /// <param name="zone">Simple zone whose VRF contains this fabric.</param>
                     /// <returns></returns>
-                    public async Task<Result> AddFabric(string id, string protocol, IEnumerable<object> redistribute, string area = null, float? csnp_interval = null, string digest = null, float? hello_interval = null, string ip6_prefix = null, string ip_prefix = null, string lock_token = null, float? persistent_keepalive = null, string route_filter = null)
+                    public async Task<Result> AddFabric(string id, string protocol, IEnumerable<object> redistribute, string area = null, float? csnp_interval = null, string digest = null, float? hello_interval = null, string ip6_prefix = null, string ip_prefix = null, string lock_token = null, float? persistent_keepalive = null, string route_filter = null, string zone = null)
                     {
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("id", id);
@@ -5089,6 +6319,7 @@ public class PveClient : PveClientBase
                         parameters.Add("lock-token", lock_token);
                         parameters.Add("persistent_keepalive", persistent_keepalive);
                         parameters.Add("route_filter", route_filter);
+                        parameters.Add("zone", zone);
                         return await _client.CreateAsync($"/cluster/sdn/fabrics/fabric", parameters);
                     }
                 }
@@ -5795,7 +7026,7 @@ public class PveClient : PveClientBase
             /// Set datacenter options.
             /// </summary>
             /// <param name="bwlimit">Set I/O bandwidth limit for various operations (in KiB/s).</param>
-            /// <param name="consent_text">Consent text that is displayed before logging in.</param>
+            /// <param name="consent_text">Consent text that is displayed before logging in. Needs to be base64 encoded.</param>
             /// <param name="console">Select the default Console viewer. You can either use the builtin java applet (VNC; deprecated and maps to html5), an external virt-viewer comtatible application (SPICE), an HTML5 based vnc viewer (noVNC), or an HTML5 based console client (xtermjs). If the selected viewer is not available (e.g. SPICE not activated for the VM), the fallback is noVNC.
             ///   Enum: applet,vv,html5,xtermjs</param>
             /// <param name="crs">Cluster resource scheduling settings.</param>
@@ -5820,11 +7051,12 @@ public class PveClient : PveClientBase
             /// <param name="registered_tags">A list of tags that require a `Sys.Modify` on '/' to set and delete. Tags set here that are also in 'user-tag-access' also require `Sys.Modify`.</param>
             /// <param name="replication">For cluster wide replication settings.</param>
             /// <param name="tag_style">Tag style options.</param>
+            /// <param name="token_policy">Cluster-wide policy for creating and updating API tokens, for example to enforce an expiration date or privilege separation.</param>
             /// <param name="u2f">u2f</param>
             /// <param name="user_tag_access">Privilege options for user-settable tags</param>
             /// <param name="webauthn">webauthn configuration</param>
             /// <returns></returns>
-            public async Task<Result> SetOptions(string bwlimit = null, string consent_text = null, string console = null, string crs = null, string delete = null, string description = null, string email_from = null, string fencing = null, string ha = null, string http_proxy = null, string keyboard = null, string language = null, string location = null, string mac_prefix = null, int? max_workers = null, string migration = null, bool? migration_unsecure = null, string next_id = null, string notify = null, string registered_tags = null, string replication = null, string tag_style = null, string u2f = null, string user_tag_access = null, string webauthn = null)
+            public async Task<Result> SetOptions(string bwlimit = null, string consent_text = null, string console = null, string crs = null, string delete = null, string description = null, string email_from = null, string fencing = null, string ha = null, string http_proxy = null, string keyboard = null, string language = null, string location = null, string mac_prefix = null, int? max_workers = null, string migration = null, bool? migration_unsecure = null, string next_id = null, string notify = null, string registered_tags = null, string replication = null, string tag_style = null, string token_policy = null, string u2f = null, string user_tag_access = null, string webauthn = null)
             {
                 var parameters = new Dictionary<string, object>();
                 parameters.Add("bwlimit", bwlimit);
@@ -5849,6 +7081,7 @@ public class PveClient : PveClientBase
                 parameters.Add("registered-tags", registered_tags);
                 parameters.Add("replication", replication);
                 parameters.Add("tag-style", tag_style);
+                parameters.Add("token-policy", token_policy);
                 parameters.Add("u2f", u2f);
                 parameters.Add("user-tag-access", user_tag_access);
                 parameters.Add("webauthn", webauthn);
@@ -5965,6 +7198,11 @@ public class PveClient : PveClientBase
             /// Hardware
             /// </summary>
             public PveHardware Hardware => _hardware ??= new(_client, _node);
+            private PveSan _san;
+            /// <summary>
+            /// San
+            /// </summary>
+            public PveSan San => _san ??= new(_client, _node);
             private PveCapabilities _capabilities;
             /// <summary>
             /// Capabilities
@@ -6010,6 +7248,11 @@ public class PveClient : PveClientBase
             /// Sdn
             /// </summary>
             public PveSdn Sdn => _sdn ??= new(_client, _node);
+            private PveAccessLog _accessLog;
+            /// <summary>
+            /// AccessLog
+            /// </summary>
+            public PveAccessLog AccessLog => _accessLog ??= new(_client, _node);
             private PveVersion _version;
             /// <summary>
             /// Version
@@ -6130,6 +7373,11 @@ public class PveClient : PveClientBase
             /// Hosts
             /// </summary>
             public PveHosts Hosts => _hosts ??= new(_client, _node);
+            private PveMaintenance _maintenance;
+            /// <summary>
+            /// Maintenance
+            /// </summary>
+            public PveMaintenance Maintenance => _maintenance ??= new(_client, _node);
             /// <summary>
             /// Qemu
             /// </summary>
@@ -6523,7 +7771,7 @@ public class PveClient : PveClientBase
                                 /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
                                 /// <param name="rename">Rename an existing alias.</param>
                                 /// <returns></returns>
-                                public async Task<Result> UpdateAlias(string cidr, string comment = null, string digest = null, string rename = null)
+                                public async Task<Result> UpdateAlias(string cidr = null, string comment = null, string digest = null, string rename = null)
                                 {
                                     var parameters = new Dictionary<string, object>();
                                     parameters.Add("cidr", cidr);
@@ -6846,6 +8094,21 @@ public class PveClient : PveClientBase
                         /// Fstrim
                         /// </summary>
                         public PveFstrim Fstrim => _fstrim ??= new(_client, _node, _vmid);
+                        private PveGetCpustats _getCpustats;
+                        /// <summary>
+                        /// GetCpustats
+                        /// </summary>
+                        public PveGetCpustats GetCpustats => _getCpustats ??= new(_client, _node, _vmid);
+                        private PveGetDisks _getDisks;
+                        /// <summary>
+                        /// GetDisks
+                        /// </summary>
+                        public PveGetDisks GetDisks => _getDisks ??= new(_client, _node, _vmid);
+                        private PveGetDiskstats _getDiskstats;
+                        /// <summary>
+                        /// GetDiskstats
+                        /// </summary>
+                        public PveGetDiskstats GetDiskstats => _getDiskstats ??= new(_client, _node, _vmid);
                         private PveGetFsinfo _getFsinfo;
                         /// <summary>
                         /// GetFsinfo
@@ -6856,6 +8119,11 @@ public class PveClient : PveClientBase
                         /// GetHostName
                         /// </summary>
                         public PveGetHostName GetHostName => _getHostName ??= new(_client, _node, _vmid);
+                        private PveGetLoad _getLoad;
+                        /// <summary>
+                        /// GetLoad
+                        /// </summary>
+                        public PveGetLoad GetLoad => _getLoad ??= new(_client, _node, _vmid);
                         private PveGetMemoryBlockInfo _getMemoryBlockInfo;
                         /// <summary>
                         /// GetMemoryBlockInfo
@@ -7028,6 +8296,63 @@ public class PveClient : PveClientBase
                             public async Task<Result> Fstrim() { return await _client.CreateAsync($"/nodes/{_node}/qemu/{_vmid}/agent/fstrim"); }
                         }
                         /// <summary>
+                        /// GetCpustats
+                        /// </summary>
+                        public class PveGetCpustats
+                        {
+                            private readonly PveClient _client;
+                            private readonly object _node;
+                            private readonly object _vmid;
+                            internal PveGetCpustats(PveClient client, object node, object vmid)
+                            {
+                                _client = client; _node = node;
+                                _vmid = vmid;
+                            }
+                            /// <summary>
+                            /// Execute get-cpustats.
+                            /// </summary>
+                            /// <returns></returns>
+                            public async Task<Result> GetCpustats() { return await _client.GetAsync($"/nodes/{_node}/qemu/{_vmid}/agent/get-cpustats"); }
+                        }
+                        /// <summary>
+                        /// GetDisks
+                        /// </summary>
+                        public class PveGetDisks
+                        {
+                            private readonly PveClient _client;
+                            private readonly object _node;
+                            private readonly object _vmid;
+                            internal PveGetDisks(PveClient client, object node, object vmid)
+                            {
+                                _client = client; _node = node;
+                                _vmid = vmid;
+                            }
+                            /// <summary>
+                            /// Execute get-disks.
+                            /// </summary>
+                            /// <returns></returns>
+                            public async Task<Result> GetDisks() { return await _client.GetAsync($"/nodes/{_node}/qemu/{_vmid}/agent/get-disks"); }
+                        }
+                        /// <summary>
+                        /// GetDiskstats
+                        /// </summary>
+                        public class PveGetDiskstats
+                        {
+                            private readonly PveClient _client;
+                            private readonly object _node;
+                            private readonly object _vmid;
+                            internal PveGetDiskstats(PveClient client, object node, object vmid)
+                            {
+                                _client = client; _node = node;
+                                _vmid = vmid;
+                            }
+                            /// <summary>
+                            /// Execute get-diskstats.
+                            /// </summary>
+                            /// <returns></returns>
+                            public async Task<Result> GetDiskstats() { return await _client.GetAsync($"/nodes/{_node}/qemu/{_vmid}/agent/get-diskstats"); }
+                        }
+                        /// <summary>
                         /// GetFsinfo
                         /// </summary>
                         public class PveGetFsinfo
@@ -7064,6 +8389,25 @@ public class PveClient : PveClientBase
                             /// </summary>
                             /// <returns></returns>
                             public async Task<Result> GetHostName() { return await _client.GetAsync($"/nodes/{_node}/qemu/{_vmid}/agent/get-host-name"); }
+                        }
+                        /// <summary>
+                        /// GetLoad
+                        /// </summary>
+                        public class PveGetLoad
+                        {
+                            private readonly PveClient _client;
+                            private readonly object _node;
+                            private readonly object _vmid;
+                            internal PveGetLoad(PveClient client, object node, object vmid)
+                            {
+                                _client = client; _node = node;
+                                _vmid = vmid;
+                            }
+                            /// <summary>
+                            /// Execute get-load.
+                            /// </summary>
+                            /// <returns></returns>
+                            public async Task<Result> GetLoad() { return await _client.GetAsync($"/nodes/{_node}/qemu/{_vmid}/agent/get-load"); }
                         }
                         /// <summary>
                         /// GetMemoryBlockInfo
@@ -7481,7 +8825,7 @@ public class PveClient : PveClientBase
                         /// Execute QEMU Guest Agent commands.
                         /// </summary>
                         /// <param name="command">The QGA command.
-                        ///   Enum: fsfreeze-freeze,fsfreeze-status,fsfreeze-thaw,fstrim,get-fsinfo,get-host-name,get-memory-block-info,get-memory-blocks,get-osinfo,get-time,get-timezone,get-users,get-vcpus,info,network-get-interfaces,ping,shutdown,suspend-disk,suspend-hybrid,suspend-ram</param>
+                        ///   Enum: fsfreeze-freeze,fsfreeze-status,fsfreeze-thaw,fstrim,get-cpustats,get-disks,get-diskstats,get-fsinfo,get-host-name,get-load,get-memory-block-info,get-memory-blocks,get-osinfo,get-time,get-timezone,get-users,get-vcpus,info,network-get-interfaces,ping,shutdown,suspend-disk,suspend-hybrid,suspend-ram</param>
                         /// <returns></returns>
                         public async Task<Result> Agent(string command)
                         {
@@ -7628,7 +8972,7 @@ public class PveClient : PveClientBase
                         /// <param name="kvm">Enable/disable KVM hardware virtualization.</param>
                         /// <param name="localtime">Set the real time clock (RTC) to local time. This is enabled by default if the `ostype` indicates a Microsoft Windows OS.</param>
                         /// <param name="lock_">Lock/unlock the VM.
-                        ///   Enum: backup,clone,create,migrate,rollback,snapshot,snapshot-delete,suspending,suspended</param>
+                        ///   Enum: backup,clone,create,import,migrate,rollback,snapshot,snapshot-delete,suspending,suspended</param>
                         /// <param name="machine">Specify the QEMU machine.</param>
                         /// <param name="memory">Memory properties.</param>
                         /// <param name="migrate_downtime">Set maximum tolerated downtime (in seconds) for migrations. Should the migration not be able to converge in the very end, because too much newly dirtied RAM needs to be transferred, the limit will be increased automatically step-by-step until migration can converge. Will be capped to 2000 seconds (maximum in QEMU).</param>
@@ -7819,7 +9163,7 @@ public class PveClient : PveClientBase
                         /// <param name="kvm">Enable/disable KVM hardware virtualization.</param>
                         /// <param name="localtime">Set the real time clock (RTC) to local time. This is enabled by default if the `ostype` indicates a Microsoft Windows OS.</param>
                         /// <param name="lock_">Lock/unlock the VM.
-                        ///   Enum: backup,clone,create,migrate,rollback,snapshot,snapshot-delete,suspending,suspended</param>
+                        ///   Enum: backup,clone,create,import,migrate,rollback,snapshot,snapshot-delete,suspending,suspended</param>
                         /// <param name="machine">Specify the QEMU machine.</param>
                         /// <param name="memory">Memory properties.</param>
                         /// <param name="migrate_downtime">Set maximum tolerated downtime (in seconds) for migrations. Should the migration not be able to converge in the very end, because too much newly dirtied RAM needs to be transferred, the limit will be increased automatically step-by-step until migration can converge. Will be capped to 2000 seconds (maximum in QEMU).</param>
@@ -8262,11 +9606,12 @@ public class PveClient : PveClientBase
                             /// <param name="nets_host_mtu">Used for migration compat. List of VirtIO network devices and their effective host_mtu setting according to the QEMU object model on the source side of the migration. A value of 0 means that the host_mtu parameter is to be avoided for the corresponding device.</param>
                             /// <param name="skiplock">Ignore locks - only root is allowed to use this option.</param>
                             /// <param name="stateuri">Some command save/restore state from this location.</param>
+                            /// <param name="sync_time_on_resume">Override the 'sync-time-on-resume' setting from the VM's guest agent (QGA) config for this start only. Controls whether the guest's clock is synchronized when starting a hibernated VM. No effect on a regular start.</param>
                             /// <param name="targetstorage">Mapping from source to target storages. Providing only a single storage ID maps all source storages to that storage. Providing the special value '1' will map each source storage to itself.</param>
                             /// <param name="timeout">Wait maximal timeout seconds.</param>
                             /// <param name="with_conntrack_state">Whether to migrate conntrack entries for running VMs.</param>
                             /// <returns></returns>
-                            public async Task<Result> VmStart(string force_cpu = null, string machine = null, string migratedfrom = null, string migration_network = null, string migration_type = null, string nets_host_mtu = null, bool? skiplock = null, string stateuri = null, string targetstorage = null, int? timeout = null, bool? with_conntrack_state = null)
+                            public async Task<Result> VmStart(string force_cpu = null, string machine = null, string migratedfrom = null, string migration_network = null, string migration_type = null, string nets_host_mtu = null, bool? skiplock = null, string stateuri = null, bool? sync_time_on_resume = null, string targetstorage = null, int? timeout = null, bool? with_conntrack_state = null)
                             {
                                 var parameters = new Dictionary<string, object>();
                                 parameters.Add("force-cpu", force_cpu);
@@ -8277,6 +9622,7 @@ public class PveClient : PveClientBase
                                 parameters.Add("nets-host-mtu", nets_host_mtu);
                                 parameters.Add("skiplock", skiplock);
                                 parameters.Add("stateuri", stateuri);
+                                parameters.Add("sync-time-on-resume", sync_time_on_resume);
                                 parameters.Add("targetstorage", targetstorage);
                                 parameters.Add("timeout", timeout);
                                 parameters.Add("with-conntrack-state", with_conntrack_state);
@@ -8444,12 +9790,14 @@ public class PveClient : PveClientBase
                             /// </summary>
                             /// <param name="nocheck">Do not check whether the VM is running, used internally during migration. Only root may use this option.</param>
                             /// <param name="skiplock">Ignore locks - only root is allowed to use this option.</param>
+                            /// <param name="sync_time_on_resume">Override the 'sync-time-on-resume' setting from the VM's guest agent (QGA) config for this resume only. Controls whether the guest's clock is synchronized after resuming the VM.</param>
                             /// <returns></returns>
-                            public async Task<Result> VmResume(bool? nocheck = null, bool? skiplock = null)
+                            public async Task<Result> VmResume(bool? nocheck = null, bool? skiplock = null, bool? sync_time_on_resume = null)
                             {
                                 var parameters = new Dictionary<string, object>();
                                 parameters.Add("nocheck", nocheck);
                                 parameters.Add("skiplock", skiplock);
+                                parameters.Add("sync-time-on-resume", sync_time_on_resume);
                                 return await _client.CreateAsync($"/nodes/{_node}/qemu/{_vmid}/status/resume", parameters);
                             }
                         }
@@ -8636,11 +9984,12 @@ public class PveClient : PveClientBase
                         /// <param name="migration_type">Migration traffic is encrypted using an SSH tunnel by default. On secure, completely private networks this can be disabled to increase performance.
                         ///   Enum: secure,insecure</param>
                         /// <param name="online">Use online/live migration if VM is running. Ignored if VM is stopped.</param>
+                        /// <param name="skip_config_check">For intra-cluster migration. Skip checking if the configuration can be parsed successfully by the target. Using this flag can lead to dropped configuration options if the target is too old to parse them.</param>
                         /// <param name="targetstorage">Mapping from source to target storages. Providing only a single storage ID maps all source storages to that storage. Providing the special value '1' will map each source storage to itself.</param>
                         /// <param name="with_conntrack_state">Whether to migrate conntrack entries for running VMs.</param>
                         /// <param name="with_local_disks">Enable live storage migration for local disk</param>
                         /// <returns></returns>
-                        public async Task<Result> MigrateVm(string target, int? bwlimit = null, bool? force = null, string migration_network = null, string migration_type = null, bool? online = null, string targetstorage = null, bool? with_conntrack_state = null, bool? with_local_disks = null)
+                        public async Task<Result> MigrateVm(string target, int? bwlimit = null, bool? force = null, string migration_network = null, string migration_type = null, bool? online = null, bool? skip_config_check = null, string targetstorage = null, bool? with_conntrack_state = null, bool? with_local_disks = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("target", target);
@@ -8649,6 +9998,7 @@ public class PveClient : PveClientBase
                             parameters.Add("migration_network", migration_network);
                             parameters.Add("migration_type", migration_type);
                             parameters.Add("online", online);
+                            parameters.Add("skip-config-check", skip_config_check);
                             parameters.Add("targetstorage", targetstorage);
                             parameters.Add("with-conntrack-state", with_conntrack_state);
                             parameters.Add("with-local-disks", with_local_disks);
@@ -8674,17 +10024,19 @@ public class PveClient : PveClientBase
                         /// <param name="target_bridge">Mapping from source to target bridges. Providing only a single bridge ID maps all source bridges to that bridge. Providing the special value '1' will map each source bridge to itself.</param>
                         /// <param name="target_endpoint">Remote target endpoint</param>
                         /// <param name="target_storage">Mapping from source to target storages. Providing only a single storage ID maps all source storages to that storage. Providing the special value '1' will map each source storage to itself.</param>
+                        /// <param name="allow_new_uid">Allow the migration if another guest in the target cluster already has the uid of this guest. The migrated guest then gets a new uid.</param>
                         /// <param name="bwlimit">Override I/O bandwidth limit (in KiB/s).</param>
                         /// <param name="delete">Delete the original VM and related data after successful migration. By default the original VM is kept on the source cluster in a stopped state.</param>
                         /// <param name="online">Use online/live migration if VM is running. Ignored if VM is stopped.</param>
                         /// <param name="target_vmid">The (unique) ID of the VM.</param>
                         /// <returns></returns>
-                        public async Task<Result> RemoteMigrateVm(string target_bridge, string target_endpoint, string target_storage, int? bwlimit = null, bool? delete = null, bool? online = null, int? target_vmid = null)
+                        public async Task<Result> RemoteMigrateVm(string target_bridge, string target_endpoint, string target_storage, bool? allow_new_uid = null, int? bwlimit = null, bool? delete = null, bool? online = null, int? target_vmid = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("target-bridge", target_bridge);
                             parameters.Add("target-endpoint", target_endpoint);
                             parameters.Add("target-storage", target_storage);
+                            parameters.Add("allow-new-uid", allow_new_uid);
                             parameters.Add("bwlimit", bwlimit);
                             parameters.Add("delete", delete);
                             parameters.Add("online", online);
@@ -8842,11 +10194,13 @@ public class PveClient : PveClientBase
                                 /// Rollback VM state to specified snapshot.
                                 /// </summary>
                                 /// <param name="start">Whether the VM should get started after rolling back successfully. (Note: VMs will be automatically started if the snapshot includes RAM.)</param>
+                                /// <param name="sync_time_on_resume">Override the 'sync-time-on-resume' setting from the VM's guest agent (QGA) config for this rollback only. Controls whether the guest's clock is synchronized after the RAM state is restored.</param>
                                 /// <returns></returns>
-                                public async Task<Result> Rollback(bool? start = null)
+                                public async Task<Result> Rollback(bool? start = null, bool? sync_time_on_resume = null)
                                 {
                                     var parameters = new Dictionary<string, object>();
                                     parameters.Add("start", start);
+                                    parameters.Add("sync-time-on-resume", sync_time_on_resume);
                                     return await _client.CreateAsync($"/nodes/{_node}/qemu/{_vmid}/snapshot/{_snapname}/rollback", parameters);
                                 }
                             }
@@ -9033,6 +10387,7 @@ public class PveClient : PveClientBase
                 /// <param name="acpi">Enable/disable ACPI.</param>
                 /// <param name="affinity">List of host cores used to execute guest processes, for example: 0,5,8-11</param>
                 /// <param name="agent">Enable/disable communication with the QEMU Guest Agent and its properties.</param>
+                /// <param name="allow_identity_mismatch">Allow overwriting an existing guest with a backup of another guest, as detected by a different 'uid' in 'meta'. The guest then keeps its own uid. Not needed to restore a backup again over a guest that an unfinished restore of that backup left behind.</param>
                 /// <param name="allow_ksm">Allow memory pages of this guest to be merged via KSM (Kernel Samepage Merging).</param>
                 /// <param name="amd_sev">Secure Encrypted Virtualization (SEV) features by AMD CPUs</param>
                 /// <param name="arch">Virtual processor architecture. Defaults to the host architecture.
@@ -9080,7 +10435,7 @@ public class PveClient : PveClientBase
                 /// <param name="live_restore">Start the VM immediately while importing or restoring in the background.</param>
                 /// <param name="localtime">Set the real time clock (RTC) to local time. This is enabled by default if the `ostype` indicates a Microsoft Windows OS.</param>
                 /// <param name="lock_">Lock/unlock the VM.
-                ///   Enum: backup,clone,create,migrate,rollback,snapshot,snapshot-delete,suspending,suspended</param>
+                ///   Enum: backup,clone,create,import,migrate,rollback,snapshot,snapshot-delete,suspending,suspended</param>
                 /// <param name="machine">Specify the QEMU machine.</param>
                 /// <param name="memory">Memory properties.</param>
                 /// <param name="migrate_downtime">Set maximum tolerated downtime (in seconds) for migrations. Should the migration not be able to converge in the very end, because too much newly dirtied RAM needs to be transferred, the limit will be increased automatically step-by-step until migration can converge. Will be capped to 2000 seconds (maximum in QEMU).</param>
@@ -9119,7 +10474,7 @@ public class PveClient : PveClientBase
                 /// <param name="tdf">Enable/disable time drift fix.</param>
                 /// <param name="template">Enable/disable Template.</param>
                 /// <param name="tpmstate0">Configure a Disk for storing TPM state. The format is fixed to 'raw'. Use the special syntax STORAGE_ID:SIZE_IN_GiB to allocate a new volume. Note that SIZE_IN_GiB is ignored here and 4 MiB will be used instead. Use STORAGE_ID:0 and the 'import-from' parameter to import from an existing volume.</param>
-                /// <param name="unique">Assign a unique random ethernet address.</param>
+                /// <param name="unique">Assign a unique random ethernet address and do not adopt the guest uid of the backup.</param>
                 /// <param name="unusedN">Reference to unused volumes. This is used internally, and should not be modified manually.</param>
                 /// <param name="usbN">Configure an USB device (n is 0 to 4, for machine version &gt;= 7.1 and ostype l26 or windows &gt; 7, n can be up to 14).</param>
                 /// <param name="vcpus">Number of hotplugged vcpus.</param>
@@ -9130,13 +10485,14 @@ public class PveClient : PveClientBase
                 /// <param name="vmstatestorage">Default storage for VM state volumes/files.</param>
                 /// <param name="watchdog">Create a virtual hardware watchdog device.</param>
                 /// <returns></returns>
-                public async Task<Result> CreateVm(int vmid, bool? acpi = null, string affinity = null, string agent = null, bool? allow_ksm = null, string amd_sev = null, string arch = null, string archive = null, string args = null, string audio0 = null, bool? autostart = null, int? balloon = null, string bios = null, string boot = null, string bootdisk = null, int? bwlimit = null, string cdrom = null, string cicustom = null, string cipassword = null, string citype = null, bool? ciupgrade = null, string ciuser = null, int? cores = null, string cpu = null, float? cpulimit = null, int? cpuunits = null, string description = null, string efidisk0 = null, bool? force = null, bool? freeze = null, bool? ha_managed = null, string hookscript = null, IDictionary<int, string> hostpciN = null, string hotplug = null, string hugepages = null, IDictionary<int, string> ideN = null, string import_working_storage = null, string intel_tdx = null, IDictionary<int, string> ipconfigN = null, string ivshmem = null, bool? keephugepages = null, string keyboard = null, bool? kvm = null, bool? live_restore = null, bool? localtime = null, string lock_ = null, string machine = null, string memory = null, float? migrate_downtime = null, int? migrate_speed = null, string name = null, string nameserver = null, IDictionary<int, string> netN = null, bool? numa = null, IDictionary<int, string> numaN = null, bool? onboot = null, string ostype = null, IDictionary<int, string> parallelN = null, string pool = null, bool? protection = null, bool? reboot = null, string rng0 = null, IDictionary<int, string> sataN = null, IDictionary<int, string> scsiN = null, string scsihw = null, string searchdomain = null, IDictionary<int, string> serialN = null, int? shares = null, string smbios1 = null, int? smp = null, int? sockets = null, string spice_enhancements = null, string sshkeys = null, bool? start = null, string startdate = null, string startup = null, string storage = null, bool? tablet = null, string tags = null, bool? tdf = null, bool? template = null, string tpmstate0 = null, bool? unique = null, IDictionary<int, string> unusedN = null, IDictionary<int, string> usbN = null, int? vcpus = null, string vga = null, IDictionary<int, string> virtioN = null, IDictionary<int, string> virtiofsN = null, string vmgenid = null, string vmstatestorage = null, string watchdog = null)
+                public async Task<Result> CreateVm(int vmid, bool? acpi = null, string affinity = null, string agent = null, bool? allow_identity_mismatch = null, bool? allow_ksm = null, string amd_sev = null, string arch = null, string archive = null, string args = null, string audio0 = null, bool? autostart = null, int? balloon = null, string bios = null, string boot = null, string bootdisk = null, int? bwlimit = null, string cdrom = null, string cicustom = null, string cipassword = null, string citype = null, bool? ciupgrade = null, string ciuser = null, int? cores = null, string cpu = null, float? cpulimit = null, int? cpuunits = null, string description = null, string efidisk0 = null, bool? force = null, bool? freeze = null, bool? ha_managed = null, string hookscript = null, IDictionary<int, string> hostpciN = null, string hotplug = null, string hugepages = null, IDictionary<int, string> ideN = null, string import_working_storage = null, string intel_tdx = null, IDictionary<int, string> ipconfigN = null, string ivshmem = null, bool? keephugepages = null, string keyboard = null, bool? kvm = null, bool? live_restore = null, bool? localtime = null, string lock_ = null, string machine = null, string memory = null, float? migrate_downtime = null, int? migrate_speed = null, string name = null, string nameserver = null, IDictionary<int, string> netN = null, bool? numa = null, IDictionary<int, string> numaN = null, bool? onboot = null, string ostype = null, IDictionary<int, string> parallelN = null, string pool = null, bool? protection = null, bool? reboot = null, string rng0 = null, IDictionary<int, string> sataN = null, IDictionary<int, string> scsiN = null, string scsihw = null, string searchdomain = null, IDictionary<int, string> serialN = null, int? shares = null, string smbios1 = null, int? smp = null, int? sockets = null, string spice_enhancements = null, string sshkeys = null, bool? start = null, string startdate = null, string startup = null, string storage = null, bool? tablet = null, string tags = null, bool? tdf = null, bool? template = null, string tpmstate0 = null, bool? unique = null, IDictionary<int, string> unusedN = null, IDictionary<int, string> usbN = null, int? vcpus = null, string vga = null, IDictionary<int, string> virtioN = null, IDictionary<int, string> virtiofsN = null, string vmgenid = null, string vmstatestorage = null, string watchdog = null)
                 {
                     var parameters = new Dictionary<string, object>();
                     parameters.Add("vmid", vmid);
                     parameters.Add("acpi", acpi);
                     parameters.Add("affinity", affinity);
                     parameters.Add("agent", agent);
+                    parameters.Add("allow-identity-mismatch", allow_identity_mismatch);
                     parameters.Add("allow-ksm", allow_ksm);
                     parameters.Add("amd-sev", amd_sev);
                     parameters.Add("arch", arch);
@@ -9409,7 +10765,7 @@ public class PveClient : PveClientBase
                         ///   Enum: backup,create,destroyed,disk,fstrim,migrate,mounted,rollback,snapshot,snapshot-delete</param>
                         /// <param name="memory">Amount of RAM for the container in MB.</param>
                         /// <param name="mpN">Use volume as container mount point. Use the special syntax STORAGE_ID:SIZE_IN_GiB to allocate a new volume.</param>
-                        /// <param name="nameserver">Sets DNS server IP address for a container. Create will automatically use the setting from the host if you neither set searchdomain nor nameserver.</param>
+                        /// <param name="nameserver">Comma-separated list of IP addresses. Sets the addresses of the DNS servers of the container. Create will automatically use the setting from the host if you neither set searchdomain nor nameserver.</param>
                         /// <param name="netN">Specifies network interfaces for the container.</param>
                         /// <param name="onboot">Specifies whether a container will be started during system bootup.</param>
                         /// <param name="ostype">OS type. This is used to setup configuration inside the container, and corresponds to lxc setup scripts in /usr/share/lxc/config/&lt;ostype&gt;.common.conf. Value 'unmanaged' can be used to skip and OS specific setup.
@@ -10060,7 +11416,7 @@ public class PveClient : PveClientBase
                                 /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
                                 /// <param name="rename">Rename an existing alias.</param>
                                 /// <returns></returns>
-                                public async Task<Result> UpdateAlias(string cidr, string comment = null, string digest = null, string rename = null)
+                                public async Task<Result> UpdateAlias(string cidr = null, string comment = null, string digest = null, string rename = null)
                                 {
                                     var parameters = new Dictionary<string, object>();
                                     parameters.Add("cidr", cidr);
@@ -10529,6 +11885,7 @@ public class PveClient : PveClientBase
                         /// <param name="target_bridge">Mapping from source to target bridges. Providing only a single bridge ID maps all source bridges to that bridge. Providing the special value '1' will map each source bridge to itself.</param>
                         /// <param name="target_endpoint">Remote target endpoint</param>
                         /// <param name="target_storage">Mapping from source to target storages. Providing only a single storage ID maps all source storages to that storage. Providing the special value '1' will map each source storage to itself.</param>
+                        /// <param name="allow_new_uid">Allow the migration if another guest in the target cluster already has the uid of this guest. The migrated guest then gets a new uid.</param>
                         /// <param name="bwlimit">Override I/O bandwidth limit (in KiB/s).</param>
                         /// <param name="delete">Delete the original CT and related data after successful migration. By default the original CT is kept on the source cluster in a stopped state.</param>
                         /// <param name="online">Use online/live migration.</param>
@@ -10536,12 +11893,13 @@ public class PveClient : PveClientBase
                         /// <param name="target_vmid">The (unique) ID of the VM.</param>
                         /// <param name="timeout">Timeout in seconds for shutdown for restart migration</param>
                         /// <returns></returns>
-                        public async Task<Result> RemoteMigrateVm(string target_bridge, string target_endpoint, string target_storage, float? bwlimit = null, bool? delete = null, bool? online = null, bool? restart = null, int? target_vmid = null, int? timeout = null)
+                        public async Task<Result> RemoteMigrateVm(string target_bridge, string target_endpoint, string target_storage, bool? allow_new_uid = null, float? bwlimit = null, bool? delete = null, bool? online = null, bool? restart = null, int? target_vmid = null, int? timeout = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("target-bridge", target_bridge);
                             parameters.Add("target-endpoint", target_endpoint);
                             parameters.Add("target-storage", target_storage);
+                            parameters.Add("allow-new-uid", allow_new_uid);
                             parameters.Add("bwlimit", bwlimit);
                             parameters.Add("delete", delete);
                             parameters.Add("online", online);
@@ -10582,16 +11940,18 @@ public class PveClient : PveClientBase
                         /// <param name="bwlimit">Override I/O bandwidth limit (in KiB/s).</param>
                         /// <param name="online">Use online/live migration.</param>
                         /// <param name="restart">Use restart migration</param>
+                        /// <param name="skip_config_check">For intra-cluster migration. Skip checking if the configuration can be parsed successfully by the target. Using this flag can lead to dropped or ignored configuration options if the target is too old to parse them.</param>
                         /// <param name="target_storage">Mapping from source to target storages. Providing only a single storage ID maps all source storages to that storage. Providing the special value '1' will map each source storage to itself.</param>
                         /// <param name="timeout">Timeout in seconds for shutdown for restart migration</param>
                         /// <returns></returns>
-                        public async Task<Result> MigrateVm(string target, float? bwlimit = null, bool? online = null, bool? restart = null, string target_storage = null, int? timeout = null)
+                        public async Task<Result> MigrateVm(string target, float? bwlimit = null, bool? online = null, bool? restart = null, bool? skip_config_check = null, string target_storage = null, int? timeout = null)
                         {
                             var parameters = new Dictionary<string, object>();
                             parameters.Add("target", target);
                             parameters.Add("bwlimit", bwlimit);
                             parameters.Add("online", online);
                             parameters.Add("restart", restart);
+                            parameters.Add("skip-config-check", skip_config_check);
                             parameters.Add("target-storage", target_storage);
                             parameters.Add("timeout", timeout);
                             return await _client.CreateAsync($"/nodes/{_node}/lxc/{_vmid}/migrate", parameters);
@@ -10879,6 +12239,7 @@ public class PveClient : PveClientBase
                 /// </summary>
                 /// <param name="ostemplate">The OS template or backup file.</param>
                 /// <param name="vmid">The (unique) ID of the VM.</param>
+                /// <param name="allow_identity_mismatch">Allow overwriting an existing guest with a backup of another guest, as detected by a different 'uid' in 'meta'. The guest then keeps its own uid. Not needed to restore a backup again over a guest that an unfinished restore of that backup left behind. A restore from standard input over a container that has a uid always needs this option, as the backup cannot be checked beforehand.</param>
                 /// <param name="arch">OS architecture type.
                 ///   Enum: amd64,i386,arm64,armhf,riscv32,riscv64</param>
                 /// <param name="bwlimit">Override I/O bandwidth limit (in KiB/s).</param>
@@ -10903,7 +12264,7 @@ public class PveClient : PveClientBase
                 ///   Enum: backup,create,destroyed,disk,fstrim,migrate,mounted,rollback,snapshot,snapshot-delete</param>
                 /// <param name="memory">Amount of RAM for the container in MB.</param>
                 /// <param name="mpN">Use volume as container mount point. Use the special syntax STORAGE_ID:SIZE_IN_GiB to allocate a new volume.</param>
-                /// <param name="nameserver">Sets DNS server IP address for a container. Create will automatically use the setting from the host if you neither set searchdomain nor nameserver.</param>
+                /// <param name="nameserver">Comma-separated list of IP addresses. Sets the addresses of the DNS servers of the container. Create will automatically use the setting from the host if you neither set searchdomain nor nameserver.</param>
                 /// <param name="netN">Specifies network interfaces for the container.</param>
                 /// <param name="onboot">Specifies whether a container will be started during system bootup.</param>
                 /// <param name="ostype">OS type. This is used to setup configuration inside the container, and corresponds to lxc setup scripts in /usr/share/lxc/config/&lt;ostype&gt;.common.conf. Value 'unmanaged' can be used to skip and OS specific setup.
@@ -10923,15 +12284,16 @@ public class PveClient : PveClientBase
                 /// <param name="template">Enable/disable Template.</param>
                 /// <param name="timezone">Time zone to use in the container. If option isn't set, then nothing will be done. Can be set to 'host' to match the host time zone, or an arbitrary time zone option from /usr/share/zoneinfo/zone.tab</param>
                 /// <param name="tty">Specify the number of tty available to the container</param>
-                /// <param name="unique">Assign a unique random ethernet address.</param>
+                /// <param name="unique">Assign a unique random ethernet address and do not adopt the guest uid of the backup.</param>
                 /// <param name="unprivileged">Makes the container run as unprivileged user. For creation, the default is 1. For restore, the default is the value from the backup. (Should not be modified manually.)</param>
                 /// <param name="unusedN">Reference to unused volumes. This is used internally, and should not be modified manually.</param>
                 /// <returns></returns>
-                public async Task<Result> CreateVm(string ostemplate, int vmid, string arch = null, float? bwlimit = null, string cmode = null, bool? console = null, int? cores = null, float? cpulimit = null, int? cpuunits = null, bool? debug = null, string description = null, IDictionary<int, string> devN = null, string entrypoint = null, string env = null, string features = null, bool? force = null, bool? ha_managed = null, string hookscript = null, string hostname = null, bool? ignore_unpack_errors = null, string lock_ = null, int? memory = null, IDictionary<int, string> mpN = null, string nameserver = null, IDictionary<int, string> netN = null, bool? onboot = null, string ostype = null, string password = null, string pool = null, bool? protection = null, bool? restore = null, string rootfs = null, string searchdomain = null, string ssh_public_keys = null, bool? start = null, string startup = null, string storage = null, int? swap = null, string tags = null, bool? template = null, string timezone = null, int? tty = null, bool? unique = null, bool? unprivileged = null, IDictionary<int, string> unusedN = null)
+                public async Task<Result> CreateVm(string ostemplate, int vmid, bool? allow_identity_mismatch = null, string arch = null, float? bwlimit = null, string cmode = null, bool? console = null, int? cores = null, float? cpulimit = null, int? cpuunits = null, bool? debug = null, string description = null, IDictionary<int, string> devN = null, string entrypoint = null, string env = null, string features = null, bool? force = null, bool? ha_managed = null, string hookscript = null, string hostname = null, bool? ignore_unpack_errors = null, string lock_ = null, int? memory = null, IDictionary<int, string> mpN = null, string nameserver = null, IDictionary<int, string> netN = null, bool? onboot = null, string ostype = null, string password = null, string pool = null, bool? protection = null, bool? restore = null, string rootfs = null, string searchdomain = null, string ssh_public_keys = null, bool? start = null, string startup = null, string storage = null, int? swap = null, string tags = null, bool? template = null, string timezone = null, int? tty = null, bool? unique = null, bool? unprivileged = null, IDictionary<int, string> unusedN = null)
                 {
                     var parameters = new Dictionary<string, object>();
                     parameters.Add("ostemplate", ostemplate);
                     parameters.Add("vmid", vmid);
+                    parameters.Add("allow-identity-mismatch", allow_identity_mismatch);
                     parameters.Add("arch", arch);
                     parameters.Add("bwlimit", bwlimit);
                     parameters.Add("cmode", cmode);
@@ -11730,7 +13092,7 @@ public class PveClient : PveClientBase
                     /// <param name="disable_cephx">Disable cephx authentication. WARNING: cephx is a security feature protecting against man-in-the-middle attacks. Only consider disabling cephx if your network is private!</param>
                     /// <param name="min_size">Minimum number of available replicas per object to allow I/O</param>
                     /// <param name="network">Use specific network for all ceph related traffic</param>
-                    /// <param name="pg_bits">Placement group bits, used to specify the default number of placement groups. Depreacted. This setting was deprecated in recent Ceph versions.</param>
+                    /// <param name="pg_bits">Placement group bits, used to specify the default number of placement groups. Deprecated. This setting has been ignored since Ceph Nautilus.</param>
                     /// <param name="size">Targeted number of replicas per object</param>
                     /// <returns></returns>
                     public async Task<Result> Init(string cluster_network = null, bool? disable_cephx = null, int? min_size = null, string network = null, int? pg_bits = null, int? size = null)
@@ -12011,9 +13373,9 @@ public class PveClient : PveClientBase
                 /// <param name="mailto">Deprecated: Use notification targets/matchers instead. Comma-separated list of email addresses or users that should receive email notifications.</param>
                 /// <param name="mode">Backup mode.
                 ///   Enum: snapshot,suspend,stop</param>
-                /// <param name="notes_template">Template string for generating notes for the backup(s). It can contain variables which will be replaced by their values. Currently supported are {{cluster}}, {{guestname}}, {{node}}, and {{vmid}}, but more might be added in the future. Needs to be a single line, newline and backslash need to be escaped as '\n' and '\\' respectively.</param>
-                /// <param name="notification_mode">Determine which notification system to use. If set to 'legacy-sendmail', vzdump will consider the mailto/mailnotification parameters and send emails to the specified address(es) via the 'sendmail' command. If set to 'notification-system', a notification will be sent via PVE's notification system, and the mailto and mailnotification will be ignored. If set to 'auto' (default setting), an email will be sent if mailto is set, and the notification system will be used if not.
-                ///   Enum: auto,legacy-sendmail,notification-system</param>
+                /// <param name="notes_template">Template string for generating notes for the backup(s). It can contain variables which will be replaced by their values. Currently supported are {{cluster}}, {{guestname}}, {{node}}, {{uid}}, and {{vmid}}, but more might be added in the future. Needs to be a single line, newline and backslash need to be escaped as '\n' and '\\' respectively.</param>
+                /// <param name="notification_mode">Determine which notification system to use. If set to 'legacy-sendmail', vzdump will consider the mailto/mailnotification parameters and send emails to the specified address(es) via the 'sendmail' command. If set to 'notification-system', a notification will be sent via PVE's notification system, and the mailto and mailnotification will be ignored. If set to 'auto' (default setting), an email will be sent if mailto is set, and the notification system will be used if not. If set to 'none', no notification will be sent.
+                ///   Enum: auto,legacy-sendmail,notification-system,none</param>
                 /// <param name="pbs_change_detection_mode">PBS mode used to detect file changes and switch encoding format for container backups.
                 ///   Enum: legacy,data,metadata</param>
                 /// <param name="performance">Other performance-related settings.</param>
@@ -12327,6 +13689,7 @@ public class PveClient : PveClientBase
                     /// <param name="delete">A list of settings you want to delete.</param>
                     /// <param name="gateway">Default gateway address.</param>
                     /// <param name="gateway6">Default ipv6 gateway address.</param>
+                    /// <param name="ip_forward">Enable IPv4 forwarding on the interface, which is needed for interfaces that receive routed traffic, for example the uplinks of an SDN zone with a dedicated VRF. If not set, forwarding follows the defaults of the interface.</param>
                     /// <param name="mtu">MTU.</param>
                     /// <param name="netmask">Network mask.</param>
                     /// <param name="netmask6">Network mask.</param>
@@ -12338,8 +13701,9 @@ public class PveClient : PveClientBase
                     /// <param name="slaves">Specify the interfaces used by the bonding device.</param>
                     /// <param name="vlan_id">vlan-id for a custom named vlan interface (ifupdown2 only).</param>
                     /// <param name="vlan_raw_device">Specify the raw interface for the vlan interface.</param>
+                    /// <param name="vrf">VRF master interface.</param>
                     /// <returns></returns>
-                    public async Task<Result> UpdateNetwork(string type, string address = null, string address6 = null, bool? autostart = null, string bond_primary = null, string bond_mode = null, string bond_xmit_hash_policy = null, string bridge_ports = null, string bridge_vids = null, bool? bridge_vlan_aware = null, string cidr = null, string cidr6 = null, string comments = null, string comments6 = null, string delete = null, string gateway = null, string gateway6 = null, int? mtu = null, string netmask = null, int? netmask6 = null, string ovs_bonds = null, string ovs_bridge = null, string ovs_options = null, string ovs_ports = null, int? ovs_tag = null, string slaves = null, int? vlan_id = null, string vlan_raw_device = null)
+                    public async Task<Result> UpdateNetwork(string type, string address = null, string address6 = null, bool? autostart = null, string bond_primary = null, string bond_mode = null, string bond_xmit_hash_policy = null, string bridge_ports = null, string bridge_vids = null, bool? bridge_vlan_aware = null, string cidr = null, string cidr6 = null, string comments = null, string comments6 = null, string delete = null, string gateway = null, string gateway6 = null, bool? ip_forward = null, int? mtu = null, string netmask = null, int? netmask6 = null, string ovs_bonds = null, string ovs_bridge = null, string ovs_options = null, string ovs_ports = null, int? ovs_tag = null, string slaves = null, int? vlan_id = null, string vlan_raw_device = null, string vrf = null)
                     {
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("type", type);
@@ -12359,6 +13723,7 @@ public class PveClient : PveClientBase
                         parameters.Add("delete", delete);
                         parameters.Add("gateway", gateway);
                         parameters.Add("gateway6", gateway6);
+                        parameters.Add("ip-forward", ip_forward);
                         parameters.Add("mtu", mtu);
                         parameters.Add("netmask", netmask);
                         parameters.Add("netmask6", netmask6);
@@ -12370,6 +13735,7 @@ public class PveClient : PveClientBase
                         parameters.Add("slaves", slaves);
                         parameters.Add("vlan-id", vlan_id);
                         parameters.Add("vlan-raw-device", vlan_raw_device);
+                        parameters.Add("vrf", vrf);
                         return await _client.SetAsync($"/nodes/{_node}/network/{_iface}", parameters);
                     }
                 }
@@ -12413,6 +13779,7 @@ public class PveClient : PveClientBase
                 /// <param name="comments6">Comments</param>
                 /// <param name="gateway">Default gateway address.</param>
                 /// <param name="gateway6">Default ipv6 gateway address.</param>
+                /// <param name="ip_forward">Enable IPv4 forwarding on the interface, which is needed for interfaces that receive routed traffic, for example the uplinks of an SDN zone with a dedicated VRF. If not set, forwarding follows the defaults of the interface.</param>
                 /// <param name="mtu">MTU.</param>
                 /// <param name="netmask">Network mask.</param>
                 /// <param name="netmask6">Network mask.</param>
@@ -12424,8 +13791,9 @@ public class PveClient : PveClientBase
                 /// <param name="slaves">Specify the interfaces used by the bonding device.</param>
                 /// <param name="vlan_id">vlan-id for a custom named vlan interface (ifupdown2 only).</param>
                 /// <param name="vlan_raw_device">Specify the raw interface for the vlan interface.</param>
+                /// <param name="vrf">VRF master interface.</param>
                 /// <returns></returns>
-                public async Task<Result> CreateNetwork(string iface, string type, string address = null, string address6 = null, bool? autostart = null, string bond_primary = null, string bond_mode = null, string bond_xmit_hash_policy = null, string bridge_ports = null, string bridge_vids = null, bool? bridge_vlan_aware = null, string cidr = null, string cidr6 = null, string comments = null, string comments6 = null, string gateway = null, string gateway6 = null, int? mtu = null, string netmask = null, int? netmask6 = null, string ovs_bonds = null, string ovs_bridge = null, string ovs_options = null, string ovs_ports = null, int? ovs_tag = null, string slaves = null, int? vlan_id = null, string vlan_raw_device = null)
+                public async Task<Result> CreateNetwork(string iface, string type, string address = null, string address6 = null, bool? autostart = null, string bond_primary = null, string bond_mode = null, string bond_xmit_hash_policy = null, string bridge_ports = null, string bridge_vids = null, bool? bridge_vlan_aware = null, string cidr = null, string cidr6 = null, string comments = null, string comments6 = null, string gateway = null, string gateway6 = null, bool? ip_forward = null, int? mtu = null, string netmask = null, int? netmask6 = null, string ovs_bonds = null, string ovs_bridge = null, string ovs_options = null, string ovs_ports = null, int? ovs_tag = null, string slaves = null, int? vlan_id = null, string vlan_raw_device = null, string vrf = null)
                 {
                     var parameters = new Dictionary<string, object>();
                     parameters.Add("iface", iface);
@@ -12445,6 +13813,7 @@ public class PveClient : PveClientBase
                     parameters.Add("comments6", comments6);
                     parameters.Add("gateway", gateway);
                     parameters.Add("gateway6", gateway6);
+                    parameters.Add("ip-forward", ip_forward);
                     parameters.Add("mtu", mtu);
                     parameters.Add("netmask", netmask);
                     parameters.Add("netmask6", netmask6);
@@ -12456,6 +13825,7 @@ public class PveClient : PveClientBase
                     parameters.Add("slaves", slaves);
                     parameters.Add("vlan-id", vlan_id);
                     parameters.Add("vlan-raw-device", vlan_raw_device);
+                    parameters.Add("vrf", vrf);
                     return await _client.CreateAsync($"/nodes/{_node}/network", parameters);
                 }
                 /// <summary>
@@ -12623,6 +13993,11 @@ public class PveClient : PveClientBase
                 /// Iscsi
                 /// </summary>
                 public PveIscsi Iscsi => _iscsi ??= new(_client, _node);
+                private PveNvmeof _nvmeof;
+                /// <summary>
+                /// Nvmeof
+                /// </summary>
+                public PveNvmeof Nvmeof => _nvmeof ??= new(_client, _node);
                 private PveLvm _lvm;
                 /// <summary>
                 /// Lvm
@@ -12730,6 +14105,26 @@ public class PveClient : PveClientBase
                         var parameters = new Dictionary<string, object>();
                         parameters.Add("portal", portal);
                         return await _client.GetAsync($"/nodes/{_node}/scan/iscsi", parameters);
+                    }
+                }
+                /// <summary>
+                /// Nvmeof
+                /// </summary>
+                public class PveNvmeof
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveNvmeof(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// List the NVMe over TCP subsystems offered to this node by a discovery controller.
+                    /// </summary>
+                    /// <param name="portal">IPv4 or bracketed IPv6 discovery address with an optional port. Without a port, try 8009 then 4420.</param>
+                    /// <returns></returns>
+                    public async Task<Result> Nvmeofscan(string portal)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("portal", portal);
+                        return await _client.GetAsync($"/nodes/{_node}/scan/nvmeof", parameters);
                     }
                 }
                 /// <summary>
@@ -12892,6 +14287,184 @@ public class PveClient : PveClientBase
                 /// </summary>
                 /// <returns></returns>
                 public async Task<Result> Index() { return await _client.GetAsync($"/nodes/{_node}/hardware"); }
+            }
+            /// <summary>
+            /// San
+            /// </summary>
+            public class PveSan
+            {
+                private readonly PveClient _client;
+                private readonly object _node;
+                internal PveSan(PveClient client, object node) { _client = client; _node = node; }
+                private PveIscsi _iscsi;
+                /// <summary>
+                /// Iscsi
+                /// </summary>
+                public PveIscsi Iscsi => _iscsi ??= new(_client, _node);
+                private PveNvmeof _nvmeof;
+                /// <summary>
+                /// Nvmeof
+                /// </summary>
+                public PveNvmeof Nvmeof => _nvmeof ??= new(_client, _node);
+                private PveLuns _luns;
+                /// <summary>
+                /// Luns
+                /// </summary>
+                public PveLuns Luns => _luns ??= new(_client, _node);
+                /// <summary>
+                /// Iscsi
+                /// </summary>
+                public class PveIscsi
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveIscsi(PveClient client, object node) { _client = client; _node = node; }
+                    private PveStatus _status;
+                    /// <summary>
+                    /// Status
+                    /// </summary>
+                    public PveStatus Status => _status ??= new(_client, _node);
+                    private PveTarget _target;
+                    /// <summary>
+                    /// Target
+                    /// </summary>
+                    public PveTarget Target => _target ??= new(_client, _node);
+                    /// <summary>
+                    /// Status
+                    /// </summary>
+                    public class PveStatus
+                    {
+                        private readonly PveClient _client;
+                        private readonly object _node;
+                        internal PveStatus(PveClient client, object node) { _client = client; _node = node; }
+                        /// <summary>
+                        /// Report the iSCSI initiator identity and availability.
+                        /// </summary>
+                        /// <returns></returns>
+                        public async Task<Result> Status() { return await _client.GetAsync($"/nodes/{_node}/san/iscsi/status"); }
+                    }
+                    /// <summary>
+                    /// Target
+                    /// </summary>
+                    public class PveTarget
+                    {
+                        private readonly PveClient _client;
+                        private readonly object _node;
+                        internal PveTarget(PveClient client, object node) { _client = client; _node = node; }
+                        /// <summary>
+                        /// List iSCSI targets and their sessions and devices.
+                        /// </summary>
+                        /// <returns></returns>
+                        public async Task<Result> Targets() { return await _client.GetAsync($"/nodes/{_node}/san/iscsi/target"); }
+                    }
+                    /// <summary>
+                    /// Node iSCSI index.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> Index() { return await _client.GetAsync($"/nodes/{_node}/san/iscsi"); }
+                }
+                /// <summary>
+                /// Nvmeof
+                /// </summary>
+                public class PveNvmeof
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveNvmeof(PveClient client, object node) { _client = client; _node = node; }
+                    private PveStatus _status;
+                    /// <summary>
+                    /// Status
+                    /// </summary>
+                    public PveStatus Status => _status ??= new(_client, _node);
+                    private PveController _controller;
+                    /// <summary>
+                    /// Controller
+                    /// </summary>
+                    public PveController Controller => _controller ??= new(_client, _node);
+                    /// <summary>
+                    /// Status
+                    /// </summary>
+                    public class PveStatus
+                    {
+                        private readonly PveClient _client;
+                        private readonly object _node;
+                        internal PveStatus(PveClient client, object node) { _client = client; _node = node; }
+                        /// <summary>
+                        /// Report the NVMe host identity and nvme-cli availability.
+                        /// </summary>
+                        /// <returns></returns>
+                        public async Task<Result> Status() { return await _client.GetAsync($"/nodes/{_node}/san/nvmeof/status"); }
+                    }
+                    /// <summary>
+                    /// Controller
+                    /// </summary>
+                    public class PveController
+                    {
+                        private readonly PveClient _client;
+                        private readonly object _node;
+                        internal PveController(PveClient client, object node) { _client = client; _node = node; }
+                        /// <summary>
+                        /// ControllerItem
+                        /// </summary>
+                        public PveControllerItem this[object controller] => new(_client, _node, controller);
+                        /// <summary>
+                        /// ControllerItem
+                        /// </summary>
+                        public class PveControllerItem
+                        {
+                            private readonly PveClient _client;
+                            private readonly object _node;
+                            private readonly object _controller;
+                            internal PveControllerItem(PveClient client, object node, object controller)
+                            {
+                                _client = client; _node = node;
+                                _controller = controller;
+                            }
+                            /// <summary>
+                            /// Disconnect one fabrics controller. Refuse when a namespace in use has no other usable path. A storage still listing the portal reconnects it on activation.
+                            /// </summary>
+                            /// <param name="portal">Refuse unless the controller still has this portal.</param>
+                            /// <param name="subsysnqn">Refuse unless the controller still has this subsystem NQN.</param>
+                            /// <returns></returns>
+                            public async Task<Result> Disconnect(string portal = null, string subsysnqn = null)
+                            {
+                                var parameters = new Dictionary<string, object>();
+                                parameters.Add("portal", portal);
+                                parameters.Add("subsysnqn", subsysnqn);
+                                return await _client.DeleteAsync($"/nodes/{_node}/san/nvmeof/controller/{_controller}", parameters);
+                            }
+                        }
+                        /// <summary>
+                        /// List connected NVMe over Fabrics controllers and their states.
+                        /// </summary>
+                        /// <returns></returns>
+                        public async Task<Result> Controllers() { return await _client.GetAsync($"/nodes/{_node}/san/nvmeof/controller"); }
+                    }
+                    /// <summary>
+                    /// Node NVMe over Fabrics index.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> Index() { return await _client.GetAsync($"/nodes/{_node}/san/nvmeof"); }
+                }
+                /// <summary>
+                /// Luns
+                /// </summary>
+                public class PveLuns
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveLuns(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// List the SAN LUNs of the node with their paths and cached usage.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> Luns() { return await _client.GetAsync($"/nodes/{_node}/san/luns"); }
+                }
+                /// <summary>
+                /// Directory index.
+                /// </summary>
+                /// <returns></returns>
+                public async Task<Result> Index() { return await _client.GetAsync($"/nodes/{_node}/san"); }
             }
             /// <summary>
             /// Capabilities
@@ -13663,7 +15236,7 @@ public class PveClient : PveClientBase
                             _name = name;
                         }
                         /// <summary>
-                        /// Remove an LVM Volume Group.
+                        /// Remove an LVM Volume Group. Refused if a shared storage is configured with a volume group of that name.
                         /// </summary>
                         /// <param name="cleanup_config">Marks associated storage(s) as not available on this node anymore or removes them from the configuration (if configured for this node only).</param>
                         /// <param name="cleanup_disks">Also wipe disks so they can be repurposed afterwards.</param>
@@ -13684,9 +15257,9 @@ public class PveClient : PveClientBase
                     /// <summary>
                     /// Create an LVM Volume Group
                     /// </summary>
-                    /// <param name="device">The block device you want to create the volume group on</param>
+                    /// <param name="device">The block device you want to create the volume group on. Multipath mapped devices are supported.</param>
                     /// <param name="name">The storage identifier.</param>
-                    /// <param name="add_storage">Configure storage using the Volume Group</param>
+                    /// <param name="add_storage">Configure storage using the Volume Group. On a SAN LUN, this adds a new shared storage for all nodes. On a local disk, the storage is for this node, or this node joins a matching storage of that ID.</param>
                     /// <returns></returns>
                     public async Task<Result> Create(string device, string name, bool? add_storage = null)
                     {
@@ -13977,7 +15550,7 @@ public class PveClient : PveClientBase
                     /// <summary>
                     /// Wipe a disk or partition.
                     /// </summary>
-                    /// <param name="disk">Block device name</param>
+                    /// <param name="disk">Block device name. A SAN LUN can also be given by a by-id or mapper name.</param>
                     /// <returns></returns>
                     public async Task<Result> WipeDisk(string disk)
                     {
@@ -14005,11 +15578,36 @@ public class PveClient : PveClientBase
                 /// Update
                 /// </summary>
                 public PveUpdate Update => _update ??= new(_client, _node);
+                private PveUpdateChangelogs _updateChangelogs;
+                /// <summary>
+                /// UpdateChangelogs
+                /// </summary>
+                public PveUpdateChangelogs UpdateChangelogs => _updateChangelogs ??= new(_client, _node);
                 private PveChangelog _changelog;
                 /// <summary>
                 /// Changelog
                 /// </summary>
                 public PveChangelog Changelog => _changelog ??= new(_client, _node);
+                private PveHistory _history;
+                /// <summary>
+                /// History
+                /// </summary>
+                public PveHistory History => _history ??= new(_client, _node);
+                private PveTermlog _termlog;
+                /// <summary>
+                /// Termlog
+                /// </summary>
+                public PveTermlog Termlog => _termlog ??= new(_client, _node);
+                private PveInstalledChangelog _installedChangelog;
+                /// <summary>
+                /// InstalledChangelog
+                /// </summary>
+                public PveInstalledChangelog InstalledChangelog => _installedChangelog ??= new(_client, _node);
+                private PveTransactionChangelogs _transactionChangelogs;
+                /// <summary>
+                /// TransactionChangelogs
+                /// </summary>
+                public PveTransactionChangelogs TransactionChangelogs => _transactionChangelogs ??= new(_client, _node);
                 private PveRepositories _repositories;
                 /// <summary>
                 /// Repositories
@@ -14048,6 +15646,20 @@ public class PveClient : PveClientBase
                     }
                 }
                 /// <summary>
+                /// UpdateChangelogs
+                /// </summary>
+                public class PveUpdateChangelogs
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveUpdateChangelogs(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// Get the changelog entries for pending updates, grouped by source package.
+                    /// </summary>
+                    /// <returns></returns>
+                    public async Task<Result> UpdateChangelogs() { return await _client.GetAsync($"/nodes/{_node}/apt/update-changelogs"); }
+                }
+                /// <summary>
                 /// Changelog
                 /// </summary>
                 public class PveChangelog
@@ -14067,6 +15679,103 @@ public class PveClient : PveClientBase
                         parameters.Add("name", name);
                         parameters.Add("version", version);
                         return await _client.GetAsync($"/nodes/{_node}/apt/changelog", parameters);
+                    }
+                }
+                /// <summary>
+                /// History
+                /// </summary>
+                public class PveHistory
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveHistory(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// List past APT transactions and their package changes, newest first.
+                    /// </summary>
+                    /// <param name="limit">List at most this many transactions.</param>
+                    /// <param name="package">Only list transactions that changed this package.</param>
+                    /// <param name="since">Only list transactions that started at or after this Unix epoch.</param>
+                    /// <param name="until">Only list transactions that started at or before this Unix epoch.</param>
+                    /// <returns></returns>
+                    public async Task<Result> History(int? limit = null, string package = null, int? since = null, int? until = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("limit", limit);
+                        parameters.Add("package", package);
+                        parameters.Add("since", since);
+                        parameters.Add("until", until);
+                        return await _client.GetAsync($"/nodes/{_node}/apt/history", parameters);
+                    }
+                }
+                /// <summary>
+                /// Termlog
+                /// </summary>
+                public class PveTermlog
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveTermlog(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// Get the terminal output of a past APT transaction.
+                    /// </summary>
+                    /// <param name="start_time">Start time of the transaction, as listed in the APT history.</param>
+                    /// <param name="format">Format of the output, 'styled' keeps bold, dim and the basic foreground colors as SGR escape sequences, each setting the complete style and none spanning a line break.
+                    ///   Enum: plain,styled</param>
+                    /// <param name="start_index">Start index of the transaction, as listed in the APT history.</param>
+                    /// <returns></returns>
+                    public async Task<Result> Termlog(int start_time, string format = null, long? start_index = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("start-time", start_time);
+                        parameters.Add("format", format);
+                        parameters.Add("start-index", start_index);
+                        return await _client.GetAsync($"/nodes/{_node}/apt/termlog", parameters);
+                    }
+                }
+                /// <summary>
+                /// InstalledChangelog
+                /// </summary>
+                public class PveInstalledChangelog
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveInstalledChangelog(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// Get the Debian changelog that an installed package ships, optionally limited to a version range.
+                    /// </summary>
+                    /// <param name="name">Name of the installed package.</param>
+                    /// <param name="since_version">Only list the entries of versions later than this one.</param>
+                    /// <param name="to_version">Only list the entries of versions up to including this one, or only the newest entry if the changelog does not list this version.</param>
+                    /// <returns></returns>
+                    public async Task<Result> InstalledChangelog(string name, string since_version = null, string to_version = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("name", name);
+                        parameters.Add("since-version", since_version);
+                        parameters.Add("to-version", to_version);
+                        return await _client.GetAsync($"/nodes/{_node}/apt/installed-changelog", parameters);
+                    }
+                }
+                /// <summary>
+                /// TransactionChangelogs
+                /// </summary>
+                public class PveTransactionChangelogs
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveTransactionChangelogs(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// Get the changelog entries for the package changes of a past APT transaction, from the changelogs of the installed packages.
+                    /// </summary>
+                    /// <param name="start_time">Start time of the transaction, as listed in the APT history.</param>
+                    /// <param name="start_index">Start index of the transaction, as listed in the APT history.</param>
+                    /// <returns></returns>
+                    public async Task<Result> TransactionChangelogs(int start_time, long? start_index = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("start-time", start_time);
+                        parameters.Add("start-index", start_index);
+                        return await _client.GetAsync($"/nodes/{_node}/apt/transaction-changelogs", parameters);
                     }
                 }
                 /// <summary>
@@ -14320,7 +16029,7 @@ public class PveClient : PveClientBase
                     /// <param name="nf_conntrack_max">Maximum number of tracked connections.</param>
                     /// <param name="nf_conntrack_tcp_timeout_established">Conntrack established timeout.</param>
                     /// <param name="nf_conntrack_tcp_timeout_syn_recv">Conntrack syn recv timeout.</param>
-                    /// <param name="nftables">Enable nftables based firewall (tech preview)</param>
+                    /// <param name="nftables">Enable nftables based firewall.</param>
                     /// <param name="nosmurfs">Enable SMURFS filter.</param>
                     /// <param name="protection_synflood">Enable synflood protection</param>
                     /// <param name="protection_synflood_burst">Synflood protection rate burst by ip src.</param>
@@ -14576,7 +16285,7 @@ public class PveClient : PveClientBase
                         /// <summary>
                         /// Renew existing certificate from CA.
                         /// </summary>
-                        /// <param name="force">Force renewal even if expiry is more than 30 days away.</param>
+                        /// <param name="force">Force renewal even if the certificate is not yet due for renewal.</param>
                         /// <returns></returns>
                         public async Task<Result> RenewCertificate(bool? force = null)
                         {
@@ -14792,7 +16501,7 @@ public class PveClient : PveClientBase
                                 _fabric = fabric;
                             }
                             /// <summary>
-                            /// Get all neighbors for a fabric.
+                            /// Get all neighbors for a fabric, empty if this node is not part of it.
                             /// </summary>
                             /// <returns></returns>
                             public async Task<Result> Neighbors() { return await _client.GetAsync($"/nodes/{_node}/sdn/fabrics/{_fabric}/neighbors"); }
@@ -14811,7 +16520,7 @@ public class PveClient : PveClientBase
                                 _fabric = fabric;
                             }
                             /// <summary>
-                            /// Get all interfaces for a fabric.
+                            /// Get all interfaces for a fabric, empty if this node is not part of it.
                             /// </summary>
                             /// <returns></returns>
                             public async Task<Result> Interfaces() { return await _client.GetAsync($"/nodes/{_node}/sdn/fabrics/{_fabric}/interfaces"); }
@@ -14993,6 +16702,101 @@ public class PveClient : PveClientBase
                 /// </summary>
                 /// <returns></returns>
                 public async Task<Result> Sdnindex() { return await _client.GetAsync($"/nodes/{_node}/sdn"); }
+            }
+            /// <summary>
+            /// AccessLog
+            /// </summary>
+            public class PveAccessLog
+            {
+                private readonly PveClient _client;
+                private readonly object _node;
+                internal PveAccessLog(PveClient client, object node) { _client = client; _node = node; }
+                private PveStats _stats;
+                /// <summary>
+                /// Stats
+                /// </summary>
+                public PveStats Stats => _stats ??= new(_client, _node);
+                /// <summary>
+                /// Stats
+                /// </summary>
+                public class PveStats
+                {
+                    private readonly PveClient _client;
+                    private readonly object _node;
+                    internal PveStats(PveClient client, object node) { _client = client; _node = node; }
+                    /// <summary>
+                    /// Count the requests of the API access log of pveproxy and spiceproxy, including its rotated copies, in a time range, which defaults to the last day. As the log is not ordered by time, the counting reads through the files like a page of the access log does, as much as one page at most, and tells which parts of the files it covered.
+                    /// </summary>
+                    /// <param name="auth_id">Only requests whose user or API token contains this text, ignoring case, so a user also matches its own API tokens.</param>
+                    /// <param name="auth_id_exact">Whether 'auth-id' only matches itself as a whole, so a user does not match its API tokens, and '-' matches requests without any.</param>
+                    /// <param name="bucket">The length of a histogram bucket in seconds, chosen for at most 300 buckets if not set.</param>
+                    /// <param name="client">Only requests from this client address.</param>
+                    /// <param name="max_status">Only responses with a known HTTP status code of at most this value.</param>
+                    /// <param name="method">Only requests with this HTTP method.</param>
+                    /// <param name="min_status">Only responses with a known HTTP status code of at least this value.</param>
+                    /// <param name="path">Only requests whose path contains this text.</param>
+                    /// <param name="path_group">Only requests whose path falls into this group, as the statistics list them.</param>
+                    /// <param name="search">Only requests whose client address, user or path contains this text, ignoring case.</param>
+                    /// <param name="since">Only requests logged at or after this UNIX epoch.</param>
+                    /// <param name="top">The number of values with the most requests to list.</param>
+                    /// <param name="until">Only requests logged at or before this UNIX epoch.</param>
+                    /// <returns></returns>
+                    public async Task<Result> AccessLogStats(string auth_id = null, bool? auth_id_exact = null, long? bucket = null, string client = null, int? max_status = null, string method = null, int? min_status = null, string path = null, string path_group = null, string search = null, long? since = null, int? top = null, long? until = null)
+                    {
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("auth-id", auth_id);
+                        parameters.Add("auth-id-exact", auth_id_exact);
+                        parameters.Add("bucket", bucket);
+                        parameters.Add("client", client);
+                        parameters.Add("max-status", max_status);
+                        parameters.Add("method", method);
+                        parameters.Add("min-status", min_status);
+                        parameters.Add("path", path);
+                        parameters.Add("path-group", path_group);
+                        parameters.Add("search", search);
+                        parameters.Add("since", since);
+                        parameters.Add("top", top);
+                        parameters.Add("until", until);
+                        return await _client.GetAsync($"/nodes/{_node}/access-log/stats", parameters);
+                    }
+                }
+                /// <summary>
+                /// Read a page of the API access log of pveproxy and spiceproxy, including its rotated copies, newest requests first. A page ends once enough requests matched or after reading 512 MiB of log data, also without any match, and the next page continues at its 'next-cursor'. The values of query parameters are redacted for all but root@pam.
+                /// </summary>
+                /// <param name="after">Only the requests logged after this position, the 'head-cursor' of an earlier page, to follow the log. Cannot be combined with 'cursor'.</param>
+                /// <param name="auth_id">Only requests whose user or API token contains this text, ignoring case, so a user also matches its own API tokens.</param>
+                /// <param name="auth_id_exact">Whether 'auth-id' only matches itself as a whole, so a user does not match its API tokens, and '-' matches requests without any.</param>
+                /// <param name="client">Only requests from this client address.</param>
+                /// <param name="cursor">Continue with the requests logged before this position, the 'next-cursor' of the previous page.</param>
+                /// <param name="limit">The maximum number of requests to return.</param>
+                /// <param name="max_status">Only responses with a known HTTP status code of at most this value.</param>
+                /// <param name="method">Only requests with this HTTP method.</param>
+                /// <param name="min_status">Only responses with a known HTTP status code of at least this value.</param>
+                /// <param name="path">Only requests whose path contains this text.</param>
+                /// <param name="path_group">Only requests whose path falls into this group, as the statistics list them.</param>
+                /// <param name="search">Only requests whose client address, user or path contains this text, ignoring case.</param>
+                /// <param name="since">Only requests logged at or after this UNIX epoch.</param>
+                /// <param name="until">Only requests logged at or before this UNIX epoch.</param>
+                /// <returns></returns>
+                public async Task<Result> AccessLog(string after = null, string auth_id = null, bool? auth_id_exact = null, string client = null, string cursor = null, int? limit = null, int? max_status = null, string method = null, int? min_status = null, string path = null, string path_group = null, string search = null, long? since = null, long? until = null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("after", after);
+                    parameters.Add("auth-id", auth_id);
+                    parameters.Add("auth-id-exact", auth_id_exact);
+                    parameters.Add("client", client);
+                    parameters.Add("cursor", cursor);
+                    parameters.Add("limit", limit);
+                    parameters.Add("max-status", max_status);
+                    parameters.Add("method", method);
+                    parameters.Add("min-status", min_status);
+                    parameters.Add("path", path);
+                    parameters.Add("path-group", path_group);
+                    parameters.Add("search", search);
+                    parameters.Add("since", since);
+                    parameters.Add("until", until);
+                    return await _client.GetAsync($"/nodes/{_node}/access-log", parameters);
+                }
             }
             /// <summary>
             /// Version
@@ -15568,6 +17372,27 @@ public class PveClient : PveClientBase
                 }
             }
             /// <summary>
+            /// Maintenance
+            /// </summary>
+            public class PveMaintenance
+            {
+                private readonly PveClient _client;
+                private readonly object _node;
+                internal PveMaintenance(PveClient client, object node) { _client = client; _node = node; }
+                /// <summary>
+                /// Enable or disable maintenance mode for the node. Currently, this only requests the HA node maintenance mode.
+                /// </summary>
+                /// <param name="maintenance_mode">Specifies whether the maintenance mode for the specified node should be enabled or disabled.
+                ///   Enum: enable,disable</param>
+                /// <returns></returns>
+                public async Task<Result> MaintenanceSet(string maintenance_mode)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("maintenance-mode", maintenance_mode);
+                    return await _client.SetAsync($"/nodes/{_node}/maintenance", parameters);
+                }
+            }
+            /// <summary>
             /// Node index.
             /// </summary>
             /// <returns></returns>
@@ -15580,1305 +17405,81 @@ public class PveClient : PveClientBase
         public async Task<Result> Index() { return await _client.GetAsync($"/nodes"); }
     }
     /// <summary>
-    /// Storage
+    /// Plugins
     /// </summary>
-    public class PveStorage
+    public class PvePlugins
     {
         private readonly PveClient _client;
 
-        internal PveStorage(PveClient client) { _client = client; }
+        internal PvePlugins(PveClient client) { _client = client; }
+        private PveStorage _storage;
         /// <summary>
-        /// StorageItem
+        /// Storage
         /// </summary>
-        public PveStorageItem this[object storage] => new(_client, storage);
+        public PveStorage Storage => _storage ??= new(_client);
         /// <summary>
-        /// StorageItem
+        /// Storage
         /// </summary>
-        public class PveStorageItem
-        {
-            private readonly PveClient _client;
-            private readonly object _storage;
-            internal PveStorageItem(PveClient client, object storage) { _client = client; _storage = storage; }
-            /// <summary>
-            /// Delete storage configuration.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> Delete() { return await _client.DeleteAsync($"/storage/{_storage}"); }
-            /// <summary>
-            /// Read storage configuration.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> Read() { return await _client.GetAsync($"/storage/{_storage}"); }
-            /// <summary>
-            /// Update storage configuration.
-            /// </summary>
-            /// <param name="blocksize">ZFS block size</param>
-            /// <param name="bwlimit">Set I/O bandwidth limit for various operations (in KiB/s).</param>
-            /// <param name="comstar_hg">host group for comstar views</param>
-            /// <param name="comstar_tg">target group for comstar views</param>
-            /// <param name="content">Allowed content types. NOTE: the value 'rootdir' is used for Containers, and value 'images' for VMs.</param>
-            /// <param name="content_dirs">Overrides for default content type directories.</param>
-            /// <param name="create_base_path">Create the base directory if it doesn't exist.</param>
-            /// <param name="create_subdirs">Populate the directory with the default structure.</param>
-            /// <param name="data_pool">Data Pool (for erasure coding only)</param>
-            /// <param name="delete">A list of settings you want to delete.</param>
-            /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
-            /// <param name="disable">Flag to disable the storage.</param>
-            /// <param name="domain">CIFS domain.</param>
-            /// <param name="encryption_key">Encryption key. Use 'autogen' to generate one automatically without passphrase.</param>
-            /// <param name="fingerprint">Certificate SHA 256 fingerprint.</param>
-            /// <param name="format">Default image format.
-            ///   Enum: raw,qcow2,subvol,vmdk</param>
-            /// <param name="fs_name">The Ceph filesystem name.</param>
-            /// <param name="fuse">Mount CephFS through FUSE.</param>
-            /// <param name="is_mountpoint">Assume the given path is an externally managed mountpoint and consider the storage offline if it is not mounted. Using a boolean (yes/no) value serves as a shortcut to using the target path in this field.</param>
-            /// <param name="keyring">Client keyring contents (for external clusters).</param>
-            /// <param name="krbd">Always access rbd through krbd kernel module.</param>
-            /// <param name="lio_tpg">target portal group for Linux LIO targets</param>
-            /// <param name="master_pubkey">Base64-encoded, PEM-formatted public RSA key. Used to encrypt a copy of the encryption-key which will be added to each encrypted backup.</param>
-            /// <param name="max_protected_backups">Maximal number of protected backups per guest. Use '-1' for unlimited.</param>
-            /// <param name="mkdir">Create the directory if it doesn't exist and populate it with default sub-dirs. NOTE: Deprecated, use the 'create-base-path' and 'create-subdirs' options instead.</param>
-            /// <param name="monhost">IP addresses of monitors (for external clusters).</param>
-            /// <param name="mountpoint">mount point</param>
-            /// <param name="namespace_">Namespace.</param>
-            /// <param name="nocow">Set the NOCOW flag on files. Disables data checksumming and causes data errors to be unrecoverable from while allowing direct I/O. Only use this if data does not need to be any more safe than on a single ext4 formatted disk with no underlying raid system.</param>
-            /// <param name="nodes">List of nodes for which the storage configuration applies.</param>
-            /// <param name="nowritecache">disable write caching on the target</param>
-            /// <param name="options">NFS/CIFS mount options (see 'man nfs' or 'man mount.cifs')</param>
-            /// <param name="password">Password for accessing the share/datastore.</param>
-            /// <param name="pool">Pool.</param>
-            /// <param name="port">Use this port to connect to the storage instead of the default one (for example, with PBS or ESXi). For NFS and CIFS, use the 'options' option to configure the port via the mount options.</param>
-            /// <param name="preallocation">Preallocation mode for raw and qcow2 images. Using 'metadata' on raw images results in preallocation=off.
-            ///   Enum: off,metadata,falloc,full</param>
-            /// <param name="prune_backups">The retention options with shorter intervals are processed first with --keep-last being the very first one. Each option covers a specific period of time. We say that backups within this period are covered by this option. The next option does not take care of already covered backups and only considers older backups.</param>
-            /// <param name="saferemove">Zero-out data when removing LVs.</param>
-            /// <param name="saferemove_stepsize">Wipe step size in MiB. It will be capped to the maximum supported by the storage.
-            ///   Enum: 1,2,4,8,16,32</param>
-            /// <param name="saferemove_throughput">Wipe throughput (cstream -t parameter value).</param>
-            /// <param name="server">Server IP or DNS name.</param>
-            /// <param name="shared">Indicate that this is a single storage with the same contents on all nodes (or all listed in the 'nodes' option). It will not make the contents of a local storage automatically accessible to other nodes, it just marks an already shared storage as such!</param>
-            /// <param name="skip_cert_verification">Disable TLS certificate verification, only enable on fully trusted networks!</param>
-            /// <param name="smbversion">SMB protocol version. 'default' if not set, negotiates the highest SMB2+ version supported by both the client and server.
-            ///   Enum: default,2.0,2.1,3,3.0,3.11</param>
-            /// <param name="snapshot_as_volume_chain">Enable support for creating storage-vendor agnostic snapshot through volume backing-chains.</param>
-            /// <param name="sparse">use sparse volumes</param>
-            /// <param name="subdir">Subdir to mount.</param>
-            /// <param name="tagged_only">Only list logical volumes tagged with 'pve-vm-ID'.</param>
-            /// <param name="username">RBD Id.</param>
-            /// <param name="zfs_base_path">Base path where to look for the created ZFS block devices. Set automatically during creation if not specified. Usually '/dev/zvol'.</param>
-            /// <returns></returns>
-            public async Task<Result> Update(string blocksize = null, string bwlimit = null, string comstar_hg = null, string comstar_tg = null, string content = null, string content_dirs = null, bool? create_base_path = null, bool? create_subdirs = null, string data_pool = null, string delete = null, string digest = null, bool? disable = null, string domain = null, string encryption_key = null, string fingerprint = null, string format = null, string fs_name = null, bool? fuse = null, string is_mountpoint = null, string keyring = null, bool? krbd = null, string lio_tpg = null, string master_pubkey = null, int? max_protected_backups = null, bool? mkdir = null, string monhost = null, string mountpoint = null, string namespace_ = null, bool? nocow = null, string nodes = null, bool? nowritecache = null, string options = null, string password = null, string pool = null, int? port = null, string preallocation = null, string prune_backups = null, bool? saferemove = null, int? saferemove_stepsize = null, string saferemove_throughput = null, string server = null, bool? shared = null, bool? skip_cert_verification = null, string smbversion = null, bool? snapshot_as_volume_chain = null, bool? sparse = null, string subdir = null, bool? tagged_only = null, string username = null, string zfs_base_path = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("blocksize", blocksize);
-                parameters.Add("bwlimit", bwlimit);
-                parameters.Add("comstar_hg", comstar_hg);
-                parameters.Add("comstar_tg", comstar_tg);
-                parameters.Add("content", content);
-                parameters.Add("content-dirs", content_dirs);
-                parameters.Add("create-base-path", create_base_path);
-                parameters.Add("create-subdirs", create_subdirs);
-                parameters.Add("data-pool", data_pool);
-                parameters.Add("delete", delete);
-                parameters.Add("digest", digest);
-                parameters.Add("disable", disable);
-                parameters.Add("domain", domain);
-                parameters.Add("encryption-key", encryption_key);
-                parameters.Add("fingerprint", fingerprint);
-                parameters.Add("format", format);
-                parameters.Add("fs-name", fs_name);
-                parameters.Add("fuse", fuse);
-                parameters.Add("is_mountpoint", is_mountpoint);
-                parameters.Add("keyring", keyring);
-                parameters.Add("krbd", krbd);
-                parameters.Add("lio_tpg", lio_tpg);
-                parameters.Add("master-pubkey", master_pubkey);
-                parameters.Add("max-protected-backups", max_protected_backups);
-                parameters.Add("mkdir", mkdir);
-                parameters.Add("monhost", monhost);
-                parameters.Add("mountpoint", mountpoint);
-                parameters.Add("namespace", namespace_);
-                parameters.Add("nocow", nocow);
-                parameters.Add("nodes", nodes);
-                parameters.Add("nowritecache", nowritecache);
-                parameters.Add("options", options);
-                parameters.Add("password", password);
-                parameters.Add("pool", pool);
-                parameters.Add("port", port);
-                parameters.Add("preallocation", preallocation);
-                parameters.Add("prune-backups", prune_backups);
-                parameters.Add("saferemove", saferemove);
-                parameters.Add("saferemove-stepsize", saferemove_stepsize);
-                parameters.Add("saferemove_throughput", saferemove_throughput);
-                parameters.Add("server", server);
-                parameters.Add("shared", shared);
-                parameters.Add("skip-cert-verification", skip_cert_verification);
-                parameters.Add("smbversion", smbversion);
-                parameters.Add("snapshot-as-volume-chain", snapshot_as_volume_chain);
-                parameters.Add("sparse", sparse);
-                parameters.Add("subdir", subdir);
-                parameters.Add("tagged_only", tagged_only);
-                parameters.Add("username", username);
-                parameters.Add("zfs-base-path", zfs_base_path);
-                return await _client.SetAsync($"/storage/{_storage}", parameters);
-            }
-        }
-        /// <summary>
-        /// Storage index.
-        /// </summary>
-        /// <param name="type">Only list storage of specific type
-        ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,pbs,rbd,zfs,zfspool</param>
-        /// <returns></returns>
-        public async Task<Result> Index(string type = null)
-        {
-            var parameters = new Dictionary<string, object>();
-            parameters.Add("type", type);
-            return await _client.GetAsync($"/storage", parameters);
-        }
-        /// <summary>
-        /// Create a new storage.
-        /// </summary>
-        /// <param name="storage">The storage identifier.</param>
-        /// <param name="type">Storage type.
-        ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,pbs,rbd,zfs,zfspool</param>
-        /// <param name="authsupported">Authsupported.</param>
-        /// <param name="base_">Base volume. This volume is automatically activated.</param>
-        /// <param name="blocksize">ZFS block size</param>
-        /// <param name="bwlimit">Set I/O bandwidth limit for various operations (in KiB/s).</param>
-        /// <param name="comstar_hg">host group for comstar views</param>
-        /// <param name="comstar_tg">target group for comstar views</param>
-        /// <param name="content">Allowed content types. NOTE: the value 'rootdir' is used for Containers, and value 'images' for VMs.</param>
-        /// <param name="content_dirs">Overrides for default content type directories.</param>
-        /// <param name="create_base_path">Create the base directory if it doesn't exist.</param>
-        /// <param name="create_subdirs">Populate the directory with the default structure.</param>
-        /// <param name="data_pool">Data Pool (for erasure coding only)</param>
-        /// <param name="datastore">Proxmox Backup Server datastore name.</param>
-        /// <param name="disable">Flag to disable the storage.</param>
-        /// <param name="domain">CIFS domain.</param>
-        /// <param name="encryption_key">Encryption key. Use 'autogen' to generate one automatically without passphrase.</param>
-        /// <param name="export">NFS export path.</param>
-        /// <param name="fingerprint">Certificate SHA 256 fingerprint.</param>
-        /// <param name="format">Default image format.
-        ///   Enum: raw,qcow2,subvol,vmdk</param>
-        /// <param name="fs_name">The Ceph filesystem name.</param>
-        /// <param name="fuse">Mount CephFS through FUSE.</param>
-        /// <param name="is_mountpoint">Assume the given path is an externally managed mountpoint and consider the storage offline if it is not mounted. Using a boolean (yes/no) value serves as a shortcut to using the target path in this field.</param>
-        /// <param name="iscsiprovider">iscsi provider</param>
-        /// <param name="keyring">Client keyring contents (for external clusters).</param>
-        /// <param name="krbd">Always access rbd through krbd kernel module.</param>
-        /// <param name="lio_tpg">target portal group for Linux LIO targets</param>
-        /// <param name="master_pubkey">Base64-encoded, PEM-formatted public RSA key. Used to encrypt a copy of the encryption-key which will be added to each encrypted backup.</param>
-        /// <param name="max_protected_backups">Maximal number of protected backups per guest. Use '-1' for unlimited.</param>
-        /// <param name="mkdir">Create the directory if it doesn't exist and populate it with default sub-dirs. NOTE: Deprecated, use the 'create-base-path' and 'create-subdirs' options instead.</param>
-        /// <param name="monhost">IP addresses of monitors (for external clusters).</param>
-        /// <param name="mountpoint">mount point</param>
-        /// <param name="namespace_">Namespace.</param>
-        /// <param name="nocow">Set the NOCOW flag on files. Disables data checksumming and causes data errors to be unrecoverable from while allowing direct I/O. Only use this if data does not need to be any more safe than on a single ext4 formatted disk with no underlying raid system.</param>
-        /// <param name="nodes">List of nodes for which the storage configuration applies.</param>
-        /// <param name="nowritecache">disable write caching on the target</param>
-        /// <param name="options">NFS/CIFS mount options (see 'man nfs' or 'man mount.cifs')</param>
-        /// <param name="password">Password for accessing the share/datastore.</param>
-        /// <param name="path">File system path.</param>
-        /// <param name="pool">Pool.</param>
-        /// <param name="port">Use this port to connect to the storage instead of the default one (for example, with PBS or ESXi). For NFS and CIFS, use the 'options' option to configure the port via the mount options.</param>
-        /// <param name="portal">iSCSI portal (IP or DNS name with optional port).</param>
-        /// <param name="preallocation">Preallocation mode for raw and qcow2 images. Using 'metadata' on raw images results in preallocation=off.
-        ///   Enum: off,metadata,falloc,full</param>
-        /// <param name="prune_backups">The retention options with shorter intervals are processed first with --keep-last being the very first one. Each option covers a specific period of time. We say that backups within this period are covered by this option. The next option does not take care of already covered backups and only considers older backups.</param>
-        /// <param name="saferemove">Zero-out data when removing LVs.</param>
-        /// <param name="saferemove_stepsize">Wipe step size in MiB. It will be capped to the maximum supported by the storage.
-        ///   Enum: 1,2,4,8,16,32</param>
-        /// <param name="saferemove_throughput">Wipe throughput (cstream -t parameter value).</param>
-        /// <param name="server">Server IP or DNS name.</param>
-        /// <param name="share">CIFS share.</param>
-        /// <param name="shared">Indicate that this is a single storage with the same contents on all nodes (or all listed in the 'nodes' option). It will not make the contents of a local storage automatically accessible to other nodes, it just marks an already shared storage as such!</param>
-        /// <param name="skip_cert_verification">Disable TLS certificate verification, only enable on fully trusted networks!</param>
-        /// <param name="smbversion">SMB protocol version. 'default' if not set, negotiates the highest SMB2+ version supported by both the client and server.
-        ///   Enum: default,2.0,2.1,3,3.0,3.11</param>
-        /// <param name="snapshot_as_volume_chain">Enable support for creating storage-vendor agnostic snapshot through volume backing-chains.</param>
-        /// <param name="sparse">use sparse volumes</param>
-        /// <param name="subdir">Subdir to mount.</param>
-        /// <param name="tagged_only">Only list logical volumes tagged with 'pve-vm-ID'.</param>
-        /// <param name="target">iSCSI target.</param>
-        /// <param name="thinpool">LVM thin pool LV name.</param>
-        /// <param name="username">RBD Id.</param>
-        /// <param name="vgname">Volume group name.</param>
-        /// <param name="zfs_base_path">Base path where to look for the created ZFS block devices. Set automatically during creation if not specified. Usually '/dev/zvol'.</param>
-        /// <returns></returns>
-        public async Task<Result> Create(string storage, string type, string authsupported = null, string base_ = null, string blocksize = null, string bwlimit = null, string comstar_hg = null, string comstar_tg = null, string content = null, string content_dirs = null, bool? create_base_path = null, bool? create_subdirs = null, string data_pool = null, string datastore = null, bool? disable = null, string domain = null, string encryption_key = null, string export = null, string fingerprint = null, string format = null, string fs_name = null, bool? fuse = null, string is_mountpoint = null, string iscsiprovider = null, string keyring = null, bool? krbd = null, string lio_tpg = null, string master_pubkey = null, int? max_protected_backups = null, bool? mkdir = null, string monhost = null, string mountpoint = null, string namespace_ = null, bool? nocow = null, string nodes = null, bool? nowritecache = null, string options = null, string password = null, string path = null, string pool = null, int? port = null, string portal = null, string preallocation = null, string prune_backups = null, bool? saferemove = null, int? saferemove_stepsize = null, string saferemove_throughput = null, string server = null, string share = null, bool? shared = null, bool? skip_cert_verification = null, string smbversion = null, bool? snapshot_as_volume_chain = null, bool? sparse = null, string subdir = null, bool? tagged_only = null, string target = null, string thinpool = null, string username = null, string vgname = null, string zfs_base_path = null)
-        {
-            var parameters = new Dictionary<string, object>();
-            parameters.Add("storage", storage);
-            parameters.Add("type", type);
-            parameters.Add("authsupported", authsupported);
-            parameters.Add("base", base_);
-            parameters.Add("blocksize", blocksize);
-            parameters.Add("bwlimit", bwlimit);
-            parameters.Add("comstar_hg", comstar_hg);
-            parameters.Add("comstar_tg", comstar_tg);
-            parameters.Add("content", content);
-            parameters.Add("content-dirs", content_dirs);
-            parameters.Add("create-base-path", create_base_path);
-            parameters.Add("create-subdirs", create_subdirs);
-            parameters.Add("data-pool", data_pool);
-            parameters.Add("datastore", datastore);
-            parameters.Add("disable", disable);
-            parameters.Add("domain", domain);
-            parameters.Add("encryption-key", encryption_key);
-            parameters.Add("export", export);
-            parameters.Add("fingerprint", fingerprint);
-            parameters.Add("format", format);
-            parameters.Add("fs-name", fs_name);
-            parameters.Add("fuse", fuse);
-            parameters.Add("is_mountpoint", is_mountpoint);
-            parameters.Add("iscsiprovider", iscsiprovider);
-            parameters.Add("keyring", keyring);
-            parameters.Add("krbd", krbd);
-            parameters.Add("lio_tpg", lio_tpg);
-            parameters.Add("master-pubkey", master_pubkey);
-            parameters.Add("max-protected-backups", max_protected_backups);
-            parameters.Add("mkdir", mkdir);
-            parameters.Add("monhost", monhost);
-            parameters.Add("mountpoint", mountpoint);
-            parameters.Add("namespace", namespace_);
-            parameters.Add("nocow", nocow);
-            parameters.Add("nodes", nodes);
-            parameters.Add("nowritecache", nowritecache);
-            parameters.Add("options", options);
-            parameters.Add("password", password);
-            parameters.Add("path", path);
-            parameters.Add("pool", pool);
-            parameters.Add("port", port);
-            parameters.Add("portal", portal);
-            parameters.Add("preallocation", preallocation);
-            parameters.Add("prune-backups", prune_backups);
-            parameters.Add("saferemove", saferemove);
-            parameters.Add("saferemove-stepsize", saferemove_stepsize);
-            parameters.Add("saferemove_throughput", saferemove_throughput);
-            parameters.Add("server", server);
-            parameters.Add("share", share);
-            parameters.Add("shared", shared);
-            parameters.Add("skip-cert-verification", skip_cert_verification);
-            parameters.Add("smbversion", smbversion);
-            parameters.Add("snapshot-as-volume-chain", snapshot_as_volume_chain);
-            parameters.Add("sparse", sparse);
-            parameters.Add("subdir", subdir);
-            parameters.Add("tagged_only", tagged_only);
-            parameters.Add("target", target);
-            parameters.Add("thinpool", thinpool);
-            parameters.Add("username", username);
-            parameters.Add("vgname", vgname);
-            parameters.Add("zfs-base-path", zfs_base_path);
-            return await _client.CreateAsync($"/storage", parameters);
-        }
-    }
-    /// <summary>
-    /// Access
-    /// </summary>
-    public class PveAccess
-    {
-        private readonly PveClient _client;
-
-        internal PveAccess(PveClient client) { _client = client; }
-        private PveUsers _users;
-        /// <summary>
-        /// Users
-        /// </summary>
-        public PveUsers Users => _users ??= new(_client);
-        private PveGroups _groups;
-        /// <summary>
-        /// Groups
-        /// </summary>
-        public PveGroups Groups => _groups ??= new(_client);
-        private PveRoles _roles;
-        /// <summary>
-        /// Roles
-        /// </summary>
-        public PveRoles Roles => _roles ??= new(_client);
-        private PveAcl _acl;
-        /// <summary>
-        /// Acl
-        /// </summary>
-        public PveAcl Acl => _acl ??= new(_client);
-        private PveDomains _domains;
-        /// <summary>
-        /// Domains
-        /// </summary>
-        public PveDomains Domains => _domains ??= new(_client);
-        private PveOpenid _openid;
-        /// <summary>
-        /// Openid
-        /// </summary>
-        public PveOpenid Openid => _openid ??= new(_client);
-        private PveTfa _tfa;
-        /// <summary>
-        /// Tfa
-        /// </summary>
-        public PveTfa Tfa => _tfa ??= new(_client);
-        private PveTicket _ticket;
-        /// <summary>
-        /// Ticket
-        /// </summary>
-        public PveTicket Ticket => _ticket ??= new(_client);
-        private PveVncticket _vncticket;
-        /// <summary>
-        /// Vncticket
-        /// </summary>
-        public PveVncticket Vncticket => _vncticket ??= new(_client);
-        private PvePassword _password;
-        /// <summary>
-        /// Password
-        /// </summary>
-        public PvePassword Password => _password ??= new(_client);
-        private PvePermissions _permissions;
-        /// <summary>
-        /// Permissions
-        /// </summary>
-        public PvePermissions Permissions => _permissions ??= new(_client);
-        /// <summary>
-        /// Users
-        /// </summary>
-        public class PveUsers
+        public class PveStorage
         {
             private readonly PveClient _client;
 
-            internal PveUsers(PveClient client) { _client = client; }
+            internal PveStorage(PveClient client) { _client = client; }
+            private PvePlugin _plugin;
             /// <summary>
-            /// UseridItem
+            /// Plugin
             /// </summary>
-            public PveUseridItem this[object userid] => new(_client, userid);
+            public PvePlugin Plugin => _plugin ??= new(_client);
             /// <summary>
-            /// UseridItem
+            /// Plugin
             /// </summary>
-            public class PveUseridItem
+            public class PvePlugin
             {
                 private readonly PveClient _client;
-                private readonly object _userid;
-                internal PveUseridItem(PveClient client, object userid) { _client = client; _userid = userid; }
-                private PveTfa _tfa;
+
+                internal PvePlugin(PveClient client) { _client = client; }
                 /// <summary>
-                /// Tfa
+                /// TypeItem
                 /// </summary>
-                public PveTfa Tfa => _tfa ??= new(_client, _userid);
-                private PveUnlockTfa _unlockTfa;
+                public PveTypeItem this[object type] => new(_client, type);
                 /// <summary>
-                /// UnlockTfa
+                /// TypeItem
                 /// </summary>
-                public PveUnlockTfa UnlockTfa => _unlockTfa ??= new(_client, _userid);
-                private PveToken _token;
-                /// <summary>
-                /// Token
-                /// </summary>
-                public PveToken Token => _token ??= new(_client, _userid);
-                /// <summary>
-                /// Tfa
-                /// </summary>
-                public class PveTfa
+                public class PveTypeItem
                 {
                     private readonly PveClient _client;
-                    private readonly object _userid;
-                    internal PveTfa(PveClient client, object userid) { _client = client; _userid = userid; }
+                    private readonly object _type;
+                    internal PveTypeItem(PveClient client, object type) { _client = client; _type = type; }
                     /// <summary>
-                    /// Get user TFA types (Personal and Realm).
-                    /// </summary>
-                    /// <param name="multiple">Request all entries as an array.</param>
-                    /// <returns></returns>
-                    public async Task<Result> ReadUserTfaType(bool? multiple = null)
-                    {
-                        var parameters = new Dictionary<string, object>();
-                        parameters.Add("multiple", multiple);
-                        return await _client.GetAsync($"/access/users/{_userid}/tfa", parameters);
-                    }
-                }
-                /// <summary>
-                /// UnlockTfa
-                /// </summary>
-                public class PveUnlockTfa
-                {
-                    private readonly PveClient _client;
-                    private readonly object _userid;
-                    internal PveUnlockTfa(PveClient client, object userid) { _client = client; _userid = userid; }
-                    /// <summary>
-                    /// Unlock a user's TFA authentication.
+                    /// Fetch metadata of a storage plugin.
                     /// </summary>
                     /// <returns></returns>
-                    public async Task<Result> UnlockTfa() { return await _client.SetAsync($"/access/users/{_userid}/unlock-tfa"); }
+                    public async Task<Result> Info() { return await _client.GetAsync($"/plugins/storage/plugin/{_type}"); }
                 }
                 /// <summary>
-                /// Token
+                /// List all available storage plugins and their metadata.
                 /// </summary>
-                public class PveToken
-                {
-                    private readonly PveClient _client;
-                    private readonly object _userid;
-                    internal PveToken(PveClient client, object userid) { _client = client; _userid = userid; }
-                    /// <summary>
-                    /// TokenidItem
-                    /// </summary>
-                    public PveTokenidItem this[object tokenid] => new(_client, _userid, tokenid);
-                    /// <summary>
-                    /// TokenidItem
-                    /// </summary>
-                    public class PveTokenidItem
-                    {
-                        private readonly PveClient _client;
-                        private readonly object _userid;
-                        private readonly object _tokenid;
-                        internal PveTokenidItem(PveClient client, object userid, object tokenid)
-                        {
-                            _client = client; _userid = userid;
-                            _tokenid = tokenid;
-                        }
-                        /// <summary>
-                        /// Remove API token for a specific user.
-                        /// </summary>
-                        /// <returns></returns>
-                        public async Task<Result> RemoveToken() { return await _client.DeleteAsync($"/access/users/{_userid}/token/{_tokenid}"); }
-                        /// <summary>
-                        /// Get specific API token information.
-                        /// </summary>
-                        /// <returns></returns>
-                        public async Task<Result> ReadToken() { return await _client.GetAsync($"/access/users/{_userid}/token/{_tokenid}"); }
-                        /// <summary>
-                        /// Generate a new API token for a specific user. NOTE: returns API token value, which needs to be stored as it cannot be retrieved afterwards!
-                        /// </summary>
-                        /// <param name="comment"></param>
-                        /// <param name="expire">API token expiration date (seconds since epoch). '0' means no expiration date.</param>
-                        /// <param name="privsep">Restrict API token privileges with separate ACLs (default), or give full privileges of corresponding user.</param>
-                        /// <returns></returns>
-                        public async Task<Result> GenerateToken(string comment = null, int? expire = null, bool? privsep = null)
-                        {
-                            var parameters = new Dictionary<string, object>();
-                            parameters.Add("comment", comment);
-                            parameters.Add("expire", expire);
-                            parameters.Add("privsep", privsep);
-                            return await _client.CreateAsync($"/access/users/{_userid}/token/{_tokenid}", parameters);
-                        }
-                        /// <summary>
-                        /// Update API token for a specific user. NOTE: when 'regenerate' is set, the returned token value needs to be stored as it cannot be retrieved afterwards!
-                        /// </summary>
-                        /// <param name="comment"></param>
-                        /// <param name="delete">A list of settings you want to delete.</param>
-                        /// <param name="expire">API token expiration date (seconds since epoch). '0' means no expiration date.</param>
-                        /// <param name="privsep">Restrict API token privileges with separate ACLs (default), or give full privileges of corresponding user.</param>
-                        /// <param name="regenerate">Regenerate the token's secret value. All users of the previous secret will lose access after this operation.</param>
-                        /// <returns></returns>
-                        public async Task<Result> UpdateTokenInfo(string comment = null, string delete = null, int? expire = null, bool? privsep = null, bool? regenerate = null)
-                        {
-                            var parameters = new Dictionary<string, object>();
-                            parameters.Add("comment", comment);
-                            parameters.Add("delete", delete);
-                            parameters.Add("expire", expire);
-                            parameters.Add("privsep", privsep);
-                            parameters.Add("regenerate", regenerate);
-                            return await _client.SetAsync($"/access/users/{_userid}/token/{_tokenid}", parameters);
-                        }
-                    }
-                    /// <summary>
-                    /// Get user API tokens.
-                    /// </summary>
-                    /// <returns></returns>
-                    public async Task<Result> TokenIndex() { return await _client.GetAsync($"/access/users/{_userid}/token"); }
-                }
-                /// <summary>
-                /// Delete user.
-                /// </summary>
+                /// <param name="origin">Only list plugins of this origin.
+                ///   Enum: builtin,custom</param>
                 /// <returns></returns>
-                public async Task<Result> DeleteUser() { return await _client.DeleteAsync($"/access/users/{_userid}"); }
-                /// <summary>
-                /// Get user configuration.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> ReadUser() { return await _client.GetAsync($"/access/users/{_userid}"); }
-                /// <summary>
-                /// Update user configuration.
-                /// </summary>
-                /// <param name="append"></param>
-                /// <param name="comment"></param>
-                /// <param name="email"></param>
-                /// <param name="enable">Enable the account (default). You can set this to '0' to disable the account</param>
-                /// <param name="expire">Account expiration date (seconds since epoch). '0' means no expiration date.</param>
-                /// <param name="firstname"></param>
-                /// <param name="groups"></param>
-                /// <param name="keys">Keys for two factor auth (yubico).</param>
-                /// <param name="lastname"></param>
-                /// <returns></returns>
-                public async Task<Result> UpdateUser(bool? append = null, string comment = null, string email = null, bool? enable = null, int? expire = null, string firstname = null, string groups = null, string keys = null, string lastname = null)
+                public async Task<Result> Index(string origin = null)
                 {
                     var parameters = new Dictionary<string, object>();
-                    parameters.Add("append", append);
-                    parameters.Add("comment", comment);
-                    parameters.Add("email", email);
-                    parameters.Add("enable", enable);
-                    parameters.Add("expire", expire);
-                    parameters.Add("firstname", firstname);
-                    parameters.Add("groups", groups);
-                    parameters.Add("keys", keys);
-                    parameters.Add("lastname", lastname);
-                    return await _client.SetAsync($"/access/users/{_userid}", parameters);
-                }
-            }
-            /// <summary>
-            /// User index.
-            /// </summary>
-            /// <param name="enabled">Optional filter for enable property.</param>
-            /// <param name="full">Include group and token information.</param>
-            /// <returns></returns>
-            public async Task<Result> Index(bool? enabled = null, bool? full = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("enabled", enabled);
-                parameters.Add("full", full);
-                return await _client.GetAsync($"/access/users", parameters);
-            }
-            /// <summary>
-            /// Create new user.
-            /// </summary>
-            /// <param name="userid">Full User ID, in the `name@realm` format.</param>
-            /// <param name="comment"></param>
-            /// <param name="email"></param>
-            /// <param name="enable">Enable the account (default). You can set this to '0' to disable the account</param>
-            /// <param name="expire">Account expiration date (seconds since epoch). '0' means no expiration date.</param>
-            /// <param name="firstname"></param>
-            /// <param name="groups"></param>
-            /// <param name="keys">Keys for two factor auth (yubico).</param>
-            /// <param name="lastname"></param>
-            /// <param name="password">Initial password.</param>
-            /// <returns></returns>
-            public async Task<Result> CreateUser(string userid, string comment = null, string email = null, bool? enable = null, int? expire = null, string firstname = null, string groups = null, string keys = null, string lastname = null, string password = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("userid", userid);
-                parameters.Add("comment", comment);
-                parameters.Add("email", email);
-                parameters.Add("enable", enable);
-                parameters.Add("expire", expire);
-                parameters.Add("firstname", firstname);
-                parameters.Add("groups", groups);
-                parameters.Add("keys", keys);
-                parameters.Add("lastname", lastname);
-                parameters.Add("password", password);
-                return await _client.CreateAsync($"/access/users", parameters);
-            }
-        }
-        /// <summary>
-        /// Groups
-        /// </summary>
-        public class PveGroups
-        {
-            private readonly PveClient _client;
-
-            internal PveGroups(PveClient client) { _client = client; }
-            /// <summary>
-            /// GroupidItem
-            /// </summary>
-            public PveGroupidItem this[object groupid] => new(_client, groupid);
-            /// <summary>
-            /// GroupidItem
-            /// </summary>
-            public class PveGroupidItem
-            {
-                private readonly PveClient _client;
-                private readonly object _groupid;
-                internal PveGroupidItem(PveClient client, object groupid) { _client = client; _groupid = groupid; }
-                /// <summary>
-                /// Delete group.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> DeleteGroup() { return await _client.DeleteAsync($"/access/groups/{_groupid}"); }
-                /// <summary>
-                /// Get group configuration.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> ReadGroup() { return await _client.GetAsync($"/access/groups/{_groupid}"); }
-                /// <summary>
-                /// Update group data.
-                /// </summary>
-                /// <param name="comment"></param>
-                /// <returns></returns>
-                public async Task<Result> UpdateGroup(string comment = null)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("comment", comment);
-                    return await _client.SetAsync($"/access/groups/{_groupid}", parameters);
-                }
-            }
-            /// <summary>
-            /// Group index.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> Index() { return await _client.GetAsync($"/access/groups"); }
-            /// <summary>
-            /// Create new group.
-            /// </summary>
-            /// <param name="groupid"></param>
-            /// <param name="comment"></param>
-            /// <returns></returns>
-            public async Task<Result> CreateGroup(string groupid, string comment = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("groupid", groupid);
-                parameters.Add("comment", comment);
-                return await _client.CreateAsync($"/access/groups", parameters);
-            }
-        }
-        /// <summary>
-        /// Roles
-        /// </summary>
-        public class PveRoles
-        {
-            private readonly PveClient _client;
-
-            internal PveRoles(PveClient client) { _client = client; }
-            /// <summary>
-            /// RoleidItem
-            /// </summary>
-            public PveRoleidItem this[object roleid] => new(_client, roleid);
-            /// <summary>
-            /// RoleidItem
-            /// </summary>
-            public class PveRoleidItem
-            {
-                private readonly PveClient _client;
-                private readonly object _roleid;
-                internal PveRoleidItem(PveClient client, object roleid) { _client = client; _roleid = roleid; }
-                /// <summary>
-                /// Delete role.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> DeleteRole() { return await _client.DeleteAsync($"/access/roles/{_roleid}"); }
-                /// <summary>
-                /// Get role configuration.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> ReadRole() { return await _client.GetAsync($"/access/roles/{_roleid}"); }
-                /// <summary>
-                /// Update an existing role.
-                /// </summary>
-                /// <param name="append"></param>
-                /// <param name="privs"></param>
-                /// <returns></returns>
-                public async Task<Result> UpdateRole(bool? append = null, string privs = null)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("append", append);
-                    parameters.Add("privs", privs);
-                    return await _client.SetAsync($"/access/roles/{_roleid}", parameters);
-                }
-            }
-            /// <summary>
-            /// Role index.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> Index() { return await _client.GetAsync($"/access/roles"); }
-            /// <summary>
-            /// Create new role.
-            /// </summary>
-            /// <param name="roleid"></param>
-            /// <param name="privs"></param>
-            /// <returns></returns>
-            public async Task<Result> CreateRole(string roleid, string privs = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("roleid", roleid);
-                parameters.Add("privs", privs);
-                return await _client.CreateAsync($"/access/roles", parameters);
-            }
-        }
-        /// <summary>
-        /// Acl
-        /// </summary>
-        public class PveAcl
-        {
-            private readonly PveClient _client;
-
-            internal PveAcl(PveClient client) { _client = client; }
-            /// <summary>
-            /// Get Access Control List (ACLs).
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> ReadAcl() { return await _client.GetAsync($"/access/acl"); }
-            /// <summary>
-            /// Update Access Control List (add or remove permissions).
-            /// </summary>
-            /// <param name="path">Access control path</param>
-            /// <param name="roles">List of roles.</param>
-            /// <param name="delete">Remove permissions (instead of adding it).</param>
-            /// <param name="groups">List of groups.</param>
-            /// <param name="propagate">Allow to propagate (inherit) permissions.</param>
-            /// <param name="tokens">List of API tokens.</param>
-            /// <param name="users">List of users.</param>
-            /// <returns></returns>
-            public async Task<Result> UpdateAcl(string path, string roles, bool? delete = null, string groups = null, bool? propagate = null, string tokens = null, string users = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("path", path);
-                parameters.Add("roles", roles);
-                parameters.Add("delete", delete);
-                parameters.Add("groups", groups);
-                parameters.Add("propagate", propagate);
-                parameters.Add("tokens", tokens);
-                parameters.Add("users", users);
-                return await _client.SetAsync($"/access/acl", parameters);
-            }
-        }
-        /// <summary>
-        /// Domains
-        /// </summary>
-        public class PveDomains
-        {
-            private readonly PveClient _client;
-
-            internal PveDomains(PveClient client) { _client = client; }
-            /// <summary>
-            /// RealmItem
-            /// </summary>
-            public PveRealmItem this[object realm] => new(_client, realm);
-            /// <summary>
-            /// RealmItem
-            /// </summary>
-            public class PveRealmItem
-            {
-                private readonly PveClient _client;
-                private readonly object _realm;
-                internal PveRealmItem(PveClient client, object realm) { _client = client; _realm = realm; }
-                private PveSync _sync;
-                /// <summary>
-                /// Sync
-                /// </summary>
-                public PveSync Sync => _sync ??= new(_client, _realm);
-                /// <summary>
-                /// Sync
-                /// </summary>
-                public class PveSync
-                {
-                    private readonly PveClient _client;
-                    private readonly object _realm;
-                    internal PveSync(PveClient client, object realm) { _client = client; _realm = realm; }
-                    /// <summary>
-                    /// Syncs users and/or groups from the configured LDAP to user.cfg. NOTE: Synced groups will have the name 'name-$realm', so make sure those groups do not exist to prevent overwriting.
-                    /// </summary>
-                    /// <param name="dry_run">If set, does not write anything.</param>
-                    /// <param name="enable_new">Enable newly synced users immediately.</param>
-                    /// <param name="full">DEPRECATED: use 'remove-vanished' instead. If set, uses the LDAP Directory as source of truth, deleting users or groups not returned from the sync and removing all locally modified properties of synced users. If not set, only syncs information which is present in the synced data, and does not delete or modify anything else.</param>
-                    /// <param name="purge">DEPRECATED: use 'remove-vanished' instead. Remove ACLs for users or groups which were removed from the config during a sync.</param>
-                    /// <param name="remove_vanished">A semicolon-separated list of things to remove when they or the user vanishes during a sync. The following values are possible: 'entry' removes the user/group when not returned from the sync. 'properties' removes the set properties on existing user/group that do not appear in the source (even custom ones). 'acl' removes acls when the user/group is not returned from the sync. Instead of a list it also can be 'none' (the default).</param>
-                    /// <param name="scope">Select what to sync.
-                    ///   Enum: users,groups,both</param>
-                    /// <returns></returns>
-                    public async Task<Result> Sync(bool? dry_run = null, bool? enable_new = null, bool? full = null, bool? purge = null, string remove_vanished = null, string scope = null)
-                    {
-                        var parameters = new Dictionary<string, object>();
-                        parameters.Add("dry-run", dry_run);
-                        parameters.Add("enable-new", enable_new);
-                        parameters.Add("full", full);
-                        parameters.Add("purge", purge);
-                        parameters.Add("remove-vanished", remove_vanished);
-                        parameters.Add("scope", scope);
-                        return await _client.CreateAsync($"/access/domains/{_realm}/sync", parameters);
-                    }
-                }
-                /// <summary>
-                /// Delete an authentication server.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> Delete() { return await _client.DeleteAsync($"/access/domains/{_realm}"); }
-                /// <summary>
-                /// Get auth server configuration.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> Read() { return await _client.GetAsync($"/access/domains/{_realm}"); }
-                /// <summary>
-                /// Update authentication server settings.
-                /// </summary>
-                /// <param name="acr_values">Specifies the Authentication Context Class Reference values that theAuthorization Server is being requested to use for the Auth Request.</param>
-                /// <param name="audiences">A list of audiences that the OpenID Issuer may include that are accepted in addition to 'client-id'.</param>
-                /// <param name="autocreate">Automatically create users if they do not exist.</param>
-                /// <param name="base_dn">LDAP base domain name</param>
-                /// <param name="bind_dn">LDAP bind domain name</param>
-                /// <param name="capath">Path to the CA certificate store</param>
-                /// <param name="case_sensitive">username is case-sensitive</param>
-                /// <param name="cert">Path to the client certificate</param>
-                /// <param name="certkey">Path to the client certificate key</param>
-                /// <param name="check_connection">Check bind connection to the server.</param>
-                /// <param name="client_id">OpenID Client ID</param>
-                /// <param name="client_key">OpenID Client Key</param>
-                /// <param name="comment">Description.</param>
-                /// <param name="default_">Use this as default realm</param>
-                /// <param name="delete">A list of settings you want to delete.</param>
-                /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
-                /// <param name="domain">AD domain name</param>
-                /// <param name="filter">LDAP filter for user sync.</param>
-                /// <param name="group_classes">The objectclasses for groups.</param>
-                /// <param name="group_dn">LDAP base domain name for group sync. If not set, the base_dn will be used.</param>
-                /// <param name="group_filter">LDAP filter for group sync.</param>
-                /// <param name="group_name_attr">LDAP attribute representing a groups name. If not set or found, the first value of the DN will be used as name.</param>
-                /// <param name="groups_autocreate">Automatically create groups if they do not exist.</param>
-                /// <param name="groups_claim">OpenID claim used to retrieve groups with.</param>
-                /// <param name="groups_overwrite">All groups will be overwritten for the user on login.</param>
-                /// <param name="issuer_url">OpenID Issuer Url</param>
-                /// <param name="mode">LDAP protocol mode.
-                ///   Enum: ldap,ldaps,ldap+starttls</param>
-                /// <param name="password">LDAP bind password. Will be stored in '/etc/pve/priv/realm/&lt;REALM&gt;.pw'.</param>
-                /// <param name="port">Server port.</param>
-                /// <param name="prompt">Specifies whether the Authorization Server prompts the End-User for reauthentication and consent.</param>
-                /// <param name="query_userinfo">Enables querying the userinfo endpoint for claims values.</param>
-                /// <param name="scopes">Specifies the scopes (user details) that should be authorized and returned, for example 'email' or 'profile'.</param>
-                /// <param name="secure">Use secure LDAPS protocol. DEPRECATED: use 'mode' instead.</param>
-                /// <param name="server1">Server IP address (or DNS name)</param>
-                /// <param name="server2">Fallback Server IP address (or DNS name)</param>
-                /// <param name="sslversion">LDAPS TLS/SSL version. It's not recommended to use version older than 1.2!
-                ///   Enum: tlsv1,tlsv1_1,tlsv1_2,tlsv1_3</param>
-                /// <param name="sync_defaults_options">The default options for behavior of synchronizations.</param>
-                /// <param name="sync_attributes">Comma separated list of key=value pairs for specifying which LDAP attributes map to which PVE user field. For example, to map the LDAP attribute 'mail' to PVEs 'email', write  'email=mail'. By default, each PVE user field is represented  by an LDAP attribute of the same name.</param>
-                /// <param name="tfa">Use Two-factor authentication.</param>
-                /// <param name="user_attr">LDAP user attribute name</param>
-                /// <param name="user_classes">The objectclasses for users.</param>
-                /// <param name="verify">Verify the server's SSL certificate</param>
-                /// <returns></returns>
-                public async Task<Result> Update(string acr_values = null, string audiences = null, bool? autocreate = null, string base_dn = null, string bind_dn = null, string capath = null, bool? case_sensitive = null, string cert = null, string certkey = null, bool? check_connection = null, string client_id = null, string client_key = null, string comment = null, bool? default_ = null, string delete = null, string digest = null, string domain = null, string filter = null, string group_classes = null, string group_dn = null, string group_filter = null, string group_name_attr = null, bool? groups_autocreate = null, string groups_claim = null, bool? groups_overwrite = null, string issuer_url = null, string mode = null, string password = null, int? port = null, string prompt = null, bool? query_userinfo = null, string scopes = null, bool? secure = null, string server1 = null, string server2 = null, string sslversion = null, string sync_defaults_options = null, string sync_attributes = null, string tfa = null, string user_attr = null, string user_classes = null, bool? verify = null)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("acr-values", acr_values);
-                    parameters.Add("audiences", audiences);
-                    parameters.Add("autocreate", autocreate);
-                    parameters.Add("base_dn", base_dn);
-                    parameters.Add("bind_dn", bind_dn);
-                    parameters.Add("capath", capath);
-                    parameters.Add("case-sensitive", case_sensitive);
-                    parameters.Add("cert", cert);
-                    parameters.Add("certkey", certkey);
-                    parameters.Add("check-connection", check_connection);
-                    parameters.Add("client-id", client_id);
-                    parameters.Add("client-key", client_key);
-                    parameters.Add("comment", comment);
-                    parameters.Add("default", default_);
-                    parameters.Add("delete", delete);
-                    parameters.Add("digest", digest);
-                    parameters.Add("domain", domain);
-                    parameters.Add("filter", filter);
-                    parameters.Add("group_classes", group_classes);
-                    parameters.Add("group_dn", group_dn);
-                    parameters.Add("group_filter", group_filter);
-                    parameters.Add("group_name_attr", group_name_attr);
-                    parameters.Add("groups-autocreate", groups_autocreate);
-                    parameters.Add("groups-claim", groups_claim);
-                    parameters.Add("groups-overwrite", groups_overwrite);
-                    parameters.Add("issuer-url", issuer_url);
-                    parameters.Add("mode", mode);
-                    parameters.Add("password", password);
-                    parameters.Add("port", port);
-                    parameters.Add("prompt", prompt);
-                    parameters.Add("query-userinfo", query_userinfo);
-                    parameters.Add("scopes", scopes);
-                    parameters.Add("secure", secure);
-                    parameters.Add("server1", server1);
-                    parameters.Add("server2", server2);
-                    parameters.Add("sslversion", sslversion);
-                    parameters.Add("sync-defaults-options", sync_defaults_options);
-                    parameters.Add("sync_attributes", sync_attributes);
-                    parameters.Add("tfa", tfa);
-                    parameters.Add("user_attr", user_attr);
-                    parameters.Add("user_classes", user_classes);
-                    parameters.Add("verify", verify);
-                    return await _client.SetAsync($"/access/domains/{_realm}", parameters);
-                }
-            }
-            /// <summary>
-            /// Authentication domain index.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> Index() { return await _client.GetAsync($"/access/domains"); }
-            /// <summary>
-            /// Add an authentication server.
-            /// </summary>
-            /// <param name="realm">Authentication domain ID</param>
-            /// <param name="type">Realm type.
-            ///   Enum: ad,ldap,openid,pam,pve</param>
-            /// <param name="acr_values">Specifies the Authentication Context Class Reference values that theAuthorization Server is being requested to use for the Auth Request.</param>
-            /// <param name="audiences">A list of audiences that the OpenID Issuer may include that are accepted in addition to 'client-id'.</param>
-            /// <param name="autocreate">Automatically create users if they do not exist.</param>
-            /// <param name="base_dn">LDAP base domain name</param>
-            /// <param name="bind_dn">LDAP bind domain name</param>
-            /// <param name="capath">Path to the CA certificate store</param>
-            /// <param name="case_sensitive">username is case-sensitive</param>
-            /// <param name="cert">Path to the client certificate</param>
-            /// <param name="certkey">Path to the client certificate key</param>
-            /// <param name="check_connection">Check bind connection to the server.</param>
-            /// <param name="client_id">OpenID Client ID</param>
-            /// <param name="client_key">OpenID Client Key</param>
-            /// <param name="comment">Description.</param>
-            /// <param name="default_">Use this as default realm</param>
-            /// <param name="domain">AD domain name</param>
-            /// <param name="filter">LDAP filter for user sync.</param>
-            /// <param name="group_classes">The objectclasses for groups.</param>
-            /// <param name="group_dn">LDAP base domain name for group sync. If not set, the base_dn will be used.</param>
-            /// <param name="group_filter">LDAP filter for group sync.</param>
-            /// <param name="group_name_attr">LDAP attribute representing a groups name. If not set or found, the first value of the DN will be used as name.</param>
-            /// <param name="groups_autocreate">Automatically create groups if they do not exist.</param>
-            /// <param name="groups_claim">OpenID claim used to retrieve groups with.</param>
-            /// <param name="groups_overwrite">All groups will be overwritten for the user on login.</param>
-            /// <param name="issuer_url">OpenID Issuer Url</param>
-            /// <param name="mode">LDAP protocol mode.
-            ///   Enum: ldap,ldaps,ldap+starttls</param>
-            /// <param name="password">LDAP bind password. Will be stored in '/etc/pve/priv/realm/&lt;REALM&gt;.pw'.</param>
-            /// <param name="port">Server port.</param>
-            /// <param name="prompt">Specifies whether the Authorization Server prompts the End-User for reauthentication and consent.</param>
-            /// <param name="query_userinfo">Enables querying the userinfo endpoint for claims values.</param>
-            /// <param name="scopes">Specifies the scopes (user details) that should be authorized and returned, for example 'email' or 'profile'.</param>
-            /// <param name="secure">Use secure LDAPS protocol. DEPRECATED: use 'mode' instead.</param>
-            /// <param name="server1">Server IP address (or DNS name)</param>
-            /// <param name="server2">Fallback Server IP address (or DNS name)</param>
-            /// <param name="sslversion">LDAPS TLS/SSL version. It's not recommended to use version older than 1.2!
-            ///   Enum: tlsv1,tlsv1_1,tlsv1_2,tlsv1_3</param>
-            /// <param name="sync_defaults_options">The default options for behavior of synchronizations.</param>
-            /// <param name="sync_attributes">Comma separated list of key=value pairs for specifying which LDAP attributes map to which PVE user field. For example, to map the LDAP attribute 'mail' to PVEs 'email', write  'email=mail'. By default, each PVE user field is represented  by an LDAP attribute of the same name.</param>
-            /// <param name="tfa">Use Two-factor authentication.</param>
-            /// <param name="user_attr">LDAP user attribute name</param>
-            /// <param name="user_classes">The objectclasses for users.</param>
-            /// <param name="username_claim">OpenID claim used to generate the unique username.</param>
-            /// <param name="verify">Verify the server's SSL certificate</param>
-            /// <returns></returns>
-            public async Task<Result> Create(string realm, string type, string acr_values = null, string audiences = null, bool? autocreate = null, string base_dn = null, string bind_dn = null, string capath = null, bool? case_sensitive = null, string cert = null, string certkey = null, bool? check_connection = null, string client_id = null, string client_key = null, string comment = null, bool? default_ = null, string domain = null, string filter = null, string group_classes = null, string group_dn = null, string group_filter = null, string group_name_attr = null, bool? groups_autocreate = null, string groups_claim = null, bool? groups_overwrite = null, string issuer_url = null, string mode = null, string password = null, int? port = null, string prompt = null, bool? query_userinfo = null, string scopes = null, bool? secure = null, string server1 = null, string server2 = null, string sslversion = null, string sync_defaults_options = null, string sync_attributes = null, string tfa = null, string user_attr = null, string user_classes = null, string username_claim = null, bool? verify = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("realm", realm);
-                parameters.Add("type", type);
-                parameters.Add("acr-values", acr_values);
-                parameters.Add("audiences", audiences);
-                parameters.Add("autocreate", autocreate);
-                parameters.Add("base_dn", base_dn);
-                parameters.Add("bind_dn", bind_dn);
-                parameters.Add("capath", capath);
-                parameters.Add("case-sensitive", case_sensitive);
-                parameters.Add("cert", cert);
-                parameters.Add("certkey", certkey);
-                parameters.Add("check-connection", check_connection);
-                parameters.Add("client-id", client_id);
-                parameters.Add("client-key", client_key);
-                parameters.Add("comment", comment);
-                parameters.Add("default", default_);
-                parameters.Add("domain", domain);
-                parameters.Add("filter", filter);
-                parameters.Add("group_classes", group_classes);
-                parameters.Add("group_dn", group_dn);
-                parameters.Add("group_filter", group_filter);
-                parameters.Add("group_name_attr", group_name_attr);
-                parameters.Add("groups-autocreate", groups_autocreate);
-                parameters.Add("groups-claim", groups_claim);
-                parameters.Add("groups-overwrite", groups_overwrite);
-                parameters.Add("issuer-url", issuer_url);
-                parameters.Add("mode", mode);
-                parameters.Add("password", password);
-                parameters.Add("port", port);
-                parameters.Add("prompt", prompt);
-                parameters.Add("query-userinfo", query_userinfo);
-                parameters.Add("scopes", scopes);
-                parameters.Add("secure", secure);
-                parameters.Add("server1", server1);
-                parameters.Add("server2", server2);
-                parameters.Add("sslversion", sslversion);
-                parameters.Add("sync-defaults-options", sync_defaults_options);
-                parameters.Add("sync_attributes", sync_attributes);
-                parameters.Add("tfa", tfa);
-                parameters.Add("user_attr", user_attr);
-                parameters.Add("user_classes", user_classes);
-                parameters.Add("username-claim", username_claim);
-                parameters.Add("verify", verify);
-                return await _client.CreateAsync($"/access/domains", parameters);
-            }
-        }
-        /// <summary>
-        /// Openid
-        /// </summary>
-        public class PveOpenid
-        {
-            private readonly PveClient _client;
-
-            internal PveOpenid(PveClient client) { _client = client; }
-            private PveAuthUrl _authUrl;
-            /// <summary>
-            /// AuthUrl
-            /// </summary>
-            public PveAuthUrl AuthUrl => _authUrl ??= new(_client);
-            private PveLogin _login;
-            /// <summary>
-            /// Login
-            /// </summary>
-            public PveLogin Login => _login ??= new(_client);
-            /// <summary>
-            /// AuthUrl
-            /// </summary>
-            public class PveAuthUrl
-            {
-                private readonly PveClient _client;
-
-                internal PveAuthUrl(PveClient client) { _client = client; }
-                /// <summary>
-                /// Get the OpenId Authorization Url for the specified realm.
-                /// </summary>
-                /// <param name="realm">Authentication domain ID</param>
-                /// <param name="redirect_url">Redirection Url. The client should set this to the used server url (location.origin).</param>
-                /// <returns></returns>
-                public async Task<Result> AuthUrl(string realm, string redirect_url)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("realm", realm);
-                    parameters.Add("redirect-url", redirect_url);
-                    return await _client.CreateAsync($"/access/openid/auth-url", parameters);
-                }
-            }
-            /// <summary>
-            /// Login
-            /// </summary>
-            public class PveLogin
-            {
-                private readonly PveClient _client;
-
-                internal PveLogin(PveClient client) { _client = client; }
-                /// <summary>
-                /// Verify OpenID authorization code and create a ticket.
-                /// </summary>
-                /// <param name="code">OpenId authorization code.</param>
-                /// <param name="redirect_url">Redirection Url. The client should set this to the used server url (location.origin).</param>
-                /// <param name="state">OpenId state.</param>
-                /// <returns></returns>
-                public async Task<Result> Login(string code, string redirect_url, string state)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("code", code);
-                    parameters.Add("redirect-url", redirect_url);
-                    parameters.Add("state", state);
-                    return await _client.CreateAsync($"/access/openid/login", parameters);
+                    parameters.Add("origin", origin);
+                    return await _client.GetAsync($"/plugins/storage/plugin", parameters);
                 }
             }
             /// <summary>
             /// Directory index.
             /// </summary>
             /// <returns></returns>
-            public async Task<Result> Index() { return await _client.GetAsync($"/access/openid"); }
-        }
-        /// <summary>
-        /// Tfa
-        /// </summary>
-        public class PveTfa
-        {
-            private readonly PveClient _client;
-
-            internal PveTfa(PveClient client) { _client = client; }
-            /// <summary>
-            /// UseridItem
-            /// </summary>
-            public PveUseridItem this[object userid] => new(_client, userid);
-            /// <summary>
-            /// UseridItem
-            /// </summary>
-            public class PveUseridItem
-            {
-                private readonly PveClient _client;
-                private readonly object _userid;
-                internal PveUseridItem(PveClient client, object userid) { _client = client; _userid = userid; }
-                /// <summary>
-                /// IdItem
-                /// </summary>
-                public PveIdItem this[object id] => new(_client, _userid, id);
-                /// <summary>
-                /// IdItem
-                /// </summary>
-                public class PveIdItem
-                {
-                    private readonly PveClient _client;
-                    private readonly object _userid;
-                    private readonly object _id;
-                    internal PveIdItem(PveClient client, object userid, object id)
-                    {
-                        _client = client; _userid = userid;
-                        _id = id;
-                    }
-                    /// <summary>
-                    /// Delete a TFA entry by ID.
-                    /// </summary>
-                    /// <param name="password">The current password of the user performing the change.</param>
-                    /// <returns></returns>
-                    public async Task<Result> DeleteTfa(string password = null)
-                    {
-                        var parameters = new Dictionary<string, object>();
-                        parameters.Add("password", password);
-                        return await _client.DeleteAsync($"/access/tfa/{_userid}/{_id}", parameters);
-                    }
-                    /// <summary>
-                    /// Fetch a requested TFA entry if present.
-                    /// </summary>
-                    /// <returns></returns>
-                    public async Task<Result> GetTfaEntry() { return await _client.GetAsync($"/access/tfa/{_userid}/{_id}"); }
-                    /// <summary>
-                    /// Add a TFA entry for a user.
-                    /// </summary>
-                    /// <param name="description">A description to distinguish multiple entries from one another</param>
-                    /// <param name="enable">Whether the entry should be enabled for login.</param>
-                    /// <param name="password">The current password of the user performing the change.</param>
-                    /// <returns></returns>
-                    public async Task<Result> UpdateTfaEntry(string description = null, bool? enable = null, string password = null)
-                    {
-                        var parameters = new Dictionary<string, object>();
-                        parameters.Add("description", description);
-                        parameters.Add("enable", enable);
-                        parameters.Add("password", password);
-                        return await _client.SetAsync($"/access/tfa/{_userid}/{_id}", parameters);
-                    }
-                }
-                /// <summary>
-                /// List TFA configurations of users.
-                /// </summary>
-                /// <returns></returns>
-                public async Task<Result> ListUserTfa() { return await _client.GetAsync($"/access/tfa/{_userid}"); }
-                /// <summary>
-                /// Add a TFA entry for a user.
-                /// </summary>
-                /// <param name="type">TFA Entry Type.
-                ///   Enum: totp,u2f,webauthn,recovery,yubico</param>
-                /// <param name="challenge">When responding to a u2f challenge: the original challenge string</param>
-                /// <param name="description">A description to distinguish multiple entries from one another</param>
-                /// <param name="password">The current password of the user performing the change.</param>
-                /// <param name="totp">A totp URI.</param>
-                /// <param name="value">The current value for the provided totp URI, or a Webauthn/U2F challenge response</param>
-                /// <returns></returns>
-                public async Task<Result> AddTfaEntry(string type, string challenge = null, string description = null, string password = null, string totp = null, string value = null)
-                {
-                    var parameters = new Dictionary<string, object>();
-                    parameters.Add("type", type);
-                    parameters.Add("challenge", challenge);
-                    parameters.Add("description", description);
-                    parameters.Add("password", password);
-                    parameters.Add("totp", totp);
-                    parameters.Add("value", value);
-                    return await _client.CreateAsync($"/access/tfa/{_userid}", parameters);
-                }
-            }
-            /// <summary>
-            /// List TFA configurations of users.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> ListTfa() { return await _client.GetAsync($"/access/tfa"); }
-        }
-        /// <summary>
-        /// Ticket
-        /// </summary>
-        public class PveTicket
-        {
-            private readonly PveClient _client;
-
-            internal PveTicket(PveClient client) { _client = client; }
-            /// <summary>
-            /// Dummy. Useful for formatters which want to provide a login page.
-            /// </summary>
-            /// <returns></returns>
-            public async Task<Result> GetTicket() { return await _client.GetAsync($"/access/ticket"); }
-            /// <summary>
-            /// Create or verify authentication ticket.
-            /// </summary>
-            /// <param name="password">The secret password. This can also be a valid ticket.</param>
-            /// <param name="username">User name</param>
-            /// <param name="new_format">This parameter is now ignored and assumed to be 1.</param>
-            /// <param name="otp">One-time password for Two-factor authentication.</param>
-            /// <param name="path">Verify ticket, and check if user have access 'privs' on 'path'</param>
-            /// <param name="privs">Verify ticket, and check if user have access 'privs' on 'path'</param>
-            /// <param name="realm">You can optionally pass the realm using this parameter. Normally the realm is simply added to the username &lt;username&gt;@&lt;realm&gt;.</param>
-            /// <param name="tfa_challenge">The signed TFA challenge string the user wants to respond to.</param>
-            /// <returns></returns>
-            public async Task<Result> CreateTicket(string password, string username, bool? new_format = null, string otp = null, string path = null, string privs = null, string realm = null, string tfa_challenge = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("password", password);
-                parameters.Add("username", username);
-                parameters.Add("new-format", new_format);
-                parameters.Add("otp", otp);
-                parameters.Add("path", path);
-                parameters.Add("privs", privs);
-                parameters.Add("realm", realm);
-                parameters.Add("tfa-challenge", tfa_challenge);
-                return await _client.CreateAsync($"/access/ticket", parameters);
-            }
-        }
-        /// <summary>
-        /// Vncticket
-        /// </summary>
-        public class PveVncticket
-        {
-            private readonly PveClient _client;
-
-            internal PveVncticket(PveClient client) { _client = client; }
-            /// <summary>
-            /// verify VNC authentication ticket.
-            /// </summary>
-            /// <param name="authid">UserId or token</param>
-            /// <param name="path">Verify ticket, and check if user have access 'privs' on 'path'</param>
-            /// <param name="privs">Verify ticket, and check if user have access 'privs' on 'path'</param>
-            /// <param name="vncticket">The VNC ticket.</param>
-            /// <param name="port">Verify that the ticket is valid for this port.</param>
-            /// <returns></returns>
-            public async Task<Result> VerifyVncTicket(string authid, string path, string privs, string vncticket, int? port = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("authid", authid);
-                parameters.Add("path", path);
-                parameters.Add("privs", privs);
-                parameters.Add("vncticket", vncticket);
-                parameters.Add("port", port);
-                return await _client.CreateAsync($"/access/vncticket", parameters);
-            }
-        }
-        /// <summary>
-        /// Password
-        /// </summary>
-        public class PvePassword
-        {
-            private readonly PveClient _client;
-
-            internal PvePassword(PveClient client) { _client = client; }
-            /// <summary>
-            /// Change user password.
-            /// </summary>
-            /// <param name="password">The new password.</param>
-            /// <param name="userid">Full User ID, in the `name@realm` format.</param>
-            /// <param name="confirmation_password">The current password of the user performing the change.</param>
-            /// <returns></returns>
-            public async Task<Result> ChangePassword(string password, string userid, string confirmation_password = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("password", password);
-                parameters.Add("userid", userid);
-                parameters.Add("confirmation-password", confirmation_password);
-                return await _client.SetAsync($"/access/password", parameters);
-            }
-        }
-        /// <summary>
-        /// Permissions
-        /// </summary>
-        public class PvePermissions
-        {
-            private readonly PveClient _client;
-
-            internal PvePermissions(PveClient client) { _client = client; }
-            /// <summary>
-            /// Retrieve effective permissions of given user/token.
-            /// </summary>
-            /// <param name="path">Only dump this specific path, not the whole tree.</param>
-            /// <param name="userid">User ID or full API token ID</param>
-            /// <returns></returns>
-            public async Task<Result> Permissions(string path = null, string userid = null)
-            {
-                var parameters = new Dictionary<string, object>();
-                parameters.Add("path", path);
-                parameters.Add("userid", userid);
-                return await _client.GetAsync($"/access/permissions", parameters);
-            }
+            public async Task<Result> Index() { return await _client.GetAsync($"/plugins/storage"); }
         }
         /// <summary>
         /// Directory index.
         /// </summary>
         /// <returns></returns>
-        public async Task<Result> Index() { return await _client.GetAsync($"/access"); }
+        public async Task<Result> Index() { return await _client.GetAsync($"/plugins"); }
     }
     /// <summary>
     /// Pools
@@ -16909,7 +17510,7 @@ public class PveClient : PveClientBase
             /// Get pool configuration (deprecated, no support for nested pools, use 'GET /pools/?poolid={poolid}').
             /// </summary>
             /// <param name="type">
-            ///   Enum: qemu,lxc,storage</param>
+            ///   Enum: qemu,lxc,storage,network</param>
             /// <returns></returns>
             public async Task<Result> ReadPool(string type = null)
             {
@@ -16922,16 +17523,18 @@ public class PveClient : PveClientBase
             /// </summary>
             /// <param name="allow_move">Allow adding a guest even if already in another pool. The guest will be removed from its current pool and added to this one.</param>
             /// <param name="comment"></param>
-            /// <param name="delete">Remove the passed VMIDs and/or storage IDs instead of adding them.</param>
+            /// <param name="delete">Remove the passed VMIDs, storage IDs and/or network resources instead of adding them.</param>
+            /// <param name="network">List of network resources to add or remove from this pool. 'vnet/&lt;zone&gt;/&lt;vnet&gt;' allows network devices on the VNet without VLAN tag or trunks, a trailing '/&lt;tag&gt;' allows that VLAN tag, and '/*' allows the VNet with or without any VLAN tag. This only controls the network device configuration, a device without VLAN tag can still carry tagged guest traffic on a VLAN-aware VNet.</param>
             /// <param name="storage">List of storage IDs to add or remove from this pool.</param>
             /// <param name="vms">List of guest VMIDs to add or remove from this pool.</param>
             /// <returns></returns>
-            public async Task<Result> UpdatePoolDeprecated(bool? allow_move = null, string comment = null, bool? delete = null, string storage = null, string vms = null)
+            public async Task<Result> UpdatePoolDeprecated(bool? allow_move = null, string comment = null, bool? delete = null, string network = null, string storage = null, string vms = null)
             {
                 var parameters = new Dictionary<string, object>();
                 parameters.Add("allow-move", allow_move);
                 parameters.Add("comment", comment);
                 parameters.Add("delete", delete);
+                parameters.Add("network", network);
                 parameters.Add("storage", storage);
                 parameters.Add("vms", vms);
                 return await _client.SetAsync($"/pools/{_poolid}", parameters);
@@ -16953,7 +17556,7 @@ public class PveClient : PveClientBase
         /// </summary>
         /// <param name="poolid"></param>
         /// <param name="type">
-        ///   Enum: qemu,lxc,storage</param>
+        ///   Enum: qemu,lxc,storage,network</param>
         /// <returns></returns>
         public async Task<Result> Index(string poolid = null, string type = null)
         {
@@ -16981,20 +17584,338 @@ public class PveClient : PveClientBase
         /// <param name="poolid"></param>
         /// <param name="allow_move">Allow adding a guest even if already in another pool. The guest will be removed from its current pool and added to this one.</param>
         /// <param name="comment"></param>
-        /// <param name="delete">Remove the passed VMIDs and/or storage IDs instead of adding them.</param>
+        /// <param name="delete">Remove the passed VMIDs, storage IDs and/or network resources instead of adding them.</param>
+        /// <param name="network">List of network resources to add or remove from this pool. 'vnet/&lt;zone&gt;/&lt;vnet&gt;' allows network devices on the VNet without VLAN tag or trunks, a trailing '/&lt;tag&gt;' allows that VLAN tag, and '/*' allows the VNet with or without any VLAN tag. This only controls the network device configuration, a device without VLAN tag can still carry tagged guest traffic on a VLAN-aware VNet.</param>
         /// <param name="storage">List of storage IDs to add or remove from this pool.</param>
         /// <param name="vms">List of guest VMIDs to add or remove from this pool.</param>
         /// <returns></returns>
-        public async Task<Result> UpdatePool(string poolid, bool? allow_move = null, string comment = null, bool? delete = null, string storage = null, string vms = null)
+        public async Task<Result> UpdatePool(string poolid, bool? allow_move = null, string comment = null, bool? delete = null, string network = null, string storage = null, string vms = null)
         {
             var parameters = new Dictionary<string, object>();
             parameters.Add("poolid", poolid);
             parameters.Add("allow-move", allow_move);
             parameters.Add("comment", comment);
             parameters.Add("delete", delete);
+            parameters.Add("network", network);
             parameters.Add("storage", storage);
             parameters.Add("vms", vms);
             return await _client.SetAsync($"/pools", parameters);
+        }
+    }
+    /// <summary>
+    /// Storage
+    /// </summary>
+    public class PveStorage
+    {
+        private readonly PveClient _client;
+
+        internal PveStorage(PveClient client) { _client = client; }
+        /// <summary>
+        /// StorageItem
+        /// </summary>
+        public PveStorageItem this[object storage] => new(_client, storage);
+        /// <summary>
+        /// StorageItem
+        /// </summary>
+        public class PveStorageItem
+        {
+            private readonly PveClient _client;
+            private readonly object _storage;
+            internal PveStorageItem(PveClient client, object storage) { _client = client; _storage = storage; }
+            /// <summary>
+            /// Delete storage configuration.
+            /// </summary>
+            /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+            /// <returns></returns>
+            public async Task<Result> Delete(string digest = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("digest", digest);
+                return await _client.DeleteAsync($"/storage/{_storage}", parameters);
+            }
+            /// <summary>
+            /// Read storage configuration.
+            /// </summary>
+            /// <returns></returns>
+            public async Task<Result> Read() { return await _client.GetAsync($"/storage/{_storage}"); }
+            /// <summary>
+            /// Update storage configuration.
+            /// </summary>
+            /// <param name="type">Storage type.
+            ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,nvmeof,pbs,rbd,zfs,zfspool</param>
+            /// <param name="delete">A list of settings you want to delete.</param>
+            /// <param name="digest">Prevent changes if current configuration file has a different digest. This can be used to prevent concurrent modifications.</param>
+            /// <param name="content">Allowed content types. NOTE: the value 'rootdir' is used for Containers, and value 'images' for VMs. A storage can instead be restricted to some of their volume types: 'vm-vol' for the disks of VMs, 'vm-state' for the saved states of VMs, and 'ct-vol' for the volumes of Containers.</param>
+            /// <param name="create_base_path">Create the base directory if it doesn't exist.</param>
+            /// <param name="create_subdirs">Populate the base directory with the default structure.</param>
+            /// <param name="disable">Flag to disable the storage.</param>
+            /// <param name="format">Default image format.
+            ///   Enum: raw,qcow2,subvol,vmdk</param>
+            /// <param name="is_mountpoint">Assume the given path is an externally managed mountpoint and consider the storage offline if it is not mounted. Using a boolean (yes/no) value serves as a shortcut to using the target path in this field.</param>
+            /// <param name="max_protected_backups">Maximal number of protected backups per guest. Use '-1' for unlimited.</param>
+            /// <param name="mkdir">Create the directory if it doesn't exist and populate it with default sub-dirs. NOTE: Deprecated, use the 'create-base-path' and 'create-subdirs' options instead.</param>
+            /// <param name="nocow">Set the NOCOW flag on files. Disables data checksumming and causes data errors to be unrecoverable from while allowing direct I/O. Only use this if data does not need to be any more safe than on a single ext4 formatted disk with no underlying raid system.</param>
+            /// <param name="nodes">List of nodes for which the storage configuration applies.</param>
+            /// <param name="preallocation">Preallocation mode for raw and qcow2 images. Using 'metadata' on raw images results in preallocation=off.
+            ///   Enum: off,metadata,falloc,full</param>
+            /// <param name="prune_backups">The retention options with shorter intervals are processed first with --keep-last being the very first one. Each option covers a specific period of time. We say that backups within this period are covered by this option. The next option does not take care of already covered backups and only considers older backups.</param>
+            /// <param name="shared">Indicate that this is a single storage with the same contents on all nodes (or all listed in the 'nodes' option). It will not make the contents of a local storage automatically accessible to other nodes, it just marks an already shared storage as such!</param>
+            /// <param name="bwlimit">Set I/O bandwidth limit for various operations (in KiB/s).</param>
+            /// <param name="content_dirs">Overrides for default content type directories.</param>
+            /// <param name="fs_name">The name or identifier of the filesystem.</param>
+            /// <param name="fuse">Mount the filesystem through FUSE.</param>
+            /// <param name="keyring">Client keyring contents (for external clusters).</param>
+            /// <param name="monhost">IP addresses of monitors (for external clusters).</param>
+            /// <param name="options">Comma-separated list of mount options. See 'man nfs', 'man mount.cifs', or 'man mount.ceph' for more information.</param>
+            /// <param name="subdir">Subdir to mount.</param>
+            /// <param name="username">The username for authentication. For RBD and CephFS, the Ceph client ID without the 'client.' prefix.</param>
+            /// <param name="domain">The name of the user domain (workgroup) to use.</param>
+            /// <param name="password">The password used for authentication.</param>
+            /// <param name="smbversion">SMB protocol version. 'default' if not set, negotiates the highest SMB2+ version supported by both the client and server.
+            ///   Enum: default,2.0,2.1,3,3.0,3.11</param>
+            /// <param name="port">Use this port to connect to the storage instead of the default one (for example, with PBS or ESXi). For NFS and CIFS, use the 'options' option to configure the port via the mount options.</param>
+            /// <param name="skip_cert_verification">Disable TLS certificate verification, only enable on fully trusted networks!</param>
+            /// <param name="managed_multipath">Manage multipath access to the storage's LUNs and include them in the cluster-wide path-health monitoring.</param>
+            /// <param name="on_volume_remove">Optional actions when removing LVs.</param>
+            /// <param name="saferemove">Zero-out data when removing LVs.</param>
+            /// <param name="saferemove_stepsize">Wipe step size in MiB. It will be capped to the maximum supported by the storage.
+            ///   Enum: 1,2,4,8,16,32</param>
+            /// <param name="saferemove_throughput">Wipe throughput in bytes per second (optional suffix: k, m, or g).</param>
+            /// <param name="snapshot_as_volume_chain">Enable support for creating storage-vendor agnostic snapshot through volume backing-chains.</param>
+            /// <param name="tagged_only">Only list logical volumes tagged with 'pve-vm-ID'.</param>
+            /// <param name="fast_io_fail_tmo">Seconds before I/O through a reconnecting path fails. -1 disables this timeout; I/O can remain queued while paths reconnect.</param>
+            /// <param name="portals">TCP portals of the NVMe subsystem, as IPv4 or bracketed IPv6 addresses with an optional port (default 4420).</param>
+            /// <param name="encryption_key">Encryption key. Use 'autogen' to generate one automatically without passphrase.</param>
+            /// <param name="fingerprint">Certificate SHA 256 fingerprint.</param>
+            /// <param name="master_pubkey">Base64-encoded, PEM-formatted public RSA key. Used to encrypt a copy of the encryption-key which will be added to each encrypted backup.</param>
+            /// <param name="namespace_">The namespace used for grouping, isolation, or partitioning purposes.</param>
+            /// <param name="data_pool">Data pool name for erasure-coded images.</param>
+            /// <param name="krbd">Always access rbd through krbd kernel module.</param>
+            /// <param name="pool">Name of the pool that stores images.</param>
+            /// <param name="comstar_hg">Host group for COMSTAR views.</param>
+            /// <param name="comstar_tg">Target group for COMSTAR views.</param>
+            /// <param name="lio_tpg">Target portal group for Linux LIO targets.</param>
+            /// <param name="nowritecache">Disable write caching on the iSCSI target.</param>
+            /// <param name="sparse">Use sparse (thin-provisioned) volumes.</param>
+            /// <param name="zfs_base_path">Base path where to look for the created ZFS block devices. Set automatically during creation if not specified. Usually '/dev/zvol'.</param>
+            /// <param name="blocksize">ZFS block size.</param>
+            /// <param name="mountpoint">Path to the directory where the storage is mounted.</param>
+            /// <returns></returns>
+            public async Task<Result> Update(string type, string delete = null, string digest = null, string content = null, bool? create_base_path = null, bool? create_subdirs = null, bool? disable = null, string format = null, string is_mountpoint = null, int? max_protected_backups = null, bool? mkdir = null, bool? nocow = null, string nodes = null, string preallocation = null, string prune_backups = null, bool? shared = null, string bwlimit = null, string content_dirs = null, string fs_name = null, bool? fuse = null, string keyring = null, string monhost = null, string options = null, string subdir = null, string username = null, string domain = null, string password = null, string smbversion = null, int? port = null, bool? skip_cert_verification = null, bool? managed_multipath = null, string on_volume_remove = null, bool? saferemove = null, int? saferemove_stepsize = null, string saferemove_throughput = null, bool? snapshot_as_volume_chain = null, bool? tagged_only = null, int? fast_io_fail_tmo = null, string portals = null, string encryption_key = null, string fingerprint = null, string master_pubkey = null, string namespace_ = null, string data_pool = null, bool? krbd = null, string pool = null, string comstar_hg = null, string comstar_tg = null, string lio_tpg = null, bool? nowritecache = null, bool? sparse = null, string zfs_base_path = null, string blocksize = null, string mountpoint = null)
+            {
+                var parameters = new Dictionary<string, object>();
+                parameters.Add("type", type);
+                parameters.Add("delete", delete);
+                parameters.Add("digest", digest);
+                parameters.Add("content", content);
+                parameters.Add("create-base-path", create_base_path);
+                parameters.Add("create-subdirs", create_subdirs);
+                parameters.Add("disable", disable);
+                parameters.Add("format", format);
+                parameters.Add("is_mountpoint", is_mountpoint);
+                parameters.Add("max-protected-backups", max_protected_backups);
+                parameters.Add("mkdir", mkdir);
+                parameters.Add("nocow", nocow);
+                parameters.Add("nodes", nodes);
+                parameters.Add("preallocation", preallocation);
+                parameters.Add("prune-backups", prune_backups);
+                parameters.Add("shared", shared);
+                parameters.Add("bwlimit", bwlimit);
+                parameters.Add("content-dirs", content_dirs);
+                parameters.Add("fs-name", fs_name);
+                parameters.Add("fuse", fuse);
+                parameters.Add("keyring", keyring);
+                parameters.Add("monhost", monhost);
+                parameters.Add("options", options);
+                parameters.Add("subdir", subdir);
+                parameters.Add("username", username);
+                parameters.Add("domain", domain);
+                parameters.Add("password", password);
+                parameters.Add("smbversion", smbversion);
+                parameters.Add("port", port);
+                parameters.Add("skip-cert-verification", skip_cert_verification);
+                parameters.Add("managed-multipath", managed_multipath);
+                parameters.Add("on-volume-remove", on_volume_remove);
+                parameters.Add("saferemove", saferemove);
+                parameters.Add("saferemove-stepsize", saferemove_stepsize);
+                parameters.Add("saferemove_throughput", saferemove_throughput);
+                parameters.Add("snapshot-as-volume-chain", snapshot_as_volume_chain);
+                parameters.Add("tagged_only", tagged_only);
+                parameters.Add("fast-io-fail-tmo", fast_io_fail_tmo);
+                parameters.Add("portals", portals);
+                parameters.Add("encryption-key", encryption_key);
+                parameters.Add("fingerprint", fingerprint);
+                parameters.Add("master-pubkey", master_pubkey);
+                parameters.Add("namespace", namespace_);
+                parameters.Add("data-pool", data_pool);
+                parameters.Add("krbd", krbd);
+                parameters.Add("pool", pool);
+                parameters.Add("comstar_hg", comstar_hg);
+                parameters.Add("comstar_tg", comstar_tg);
+                parameters.Add("lio_tpg", lio_tpg);
+                parameters.Add("nowritecache", nowritecache);
+                parameters.Add("sparse", sparse);
+                parameters.Add("zfs-base-path", zfs_base_path);
+                parameters.Add("blocksize", blocksize);
+                parameters.Add("mountpoint", mountpoint);
+                return await _client.SetAsync($"/storage/{_storage}", parameters);
+            }
+        }
+        /// <summary>
+        /// Storage index.
+        /// </summary>
+        /// <param name="type">Only list storage of specific type
+        ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,nvmeof,pbs,rbd,zfs,zfspool</param>
+        /// <returns></returns>
+        public async Task<Result> Index(string type = null)
+        {
+            var parameters = new Dictionary<string, object>();
+            parameters.Add("type", type);
+            return await _client.GetAsync($"/storage", parameters);
+        }
+        /// <summary>
+        /// Create a new storage.
+        /// </summary>
+        /// <param name="storage">The storage identifier.</param>
+        /// <param name="type">Storage type.
+        ///   Enum: btrfs,cephfs,cifs,dir,esxi,iscsi,iscsidirect,lvm,lvmthin,nfs,nvmeof,pbs,rbd,zfs,zfspool</param>
+        /// <param name="content">Allowed content types. NOTE: the value 'rootdir' is used for Containers, and value 'images' for VMs. A storage can instead be restricted to some of their volume types: 'vm-vol' for the disks of VMs, 'vm-state' for the saved states of VMs, and 'ct-vol' for the volumes of Containers.</param>
+        /// <param name="create_base_path">Create the base directory if it doesn't exist.</param>
+        /// <param name="create_subdirs">Populate the base directory with the default structure.</param>
+        /// <param name="disable">Flag to disable the storage.</param>
+        /// <param name="format">Default image format.
+        ///   Enum: raw,qcow2,subvol,vmdk</param>
+        /// <param name="is_mountpoint">Assume the given path is an externally managed mountpoint and consider the storage offline if it is not mounted. Using a boolean (yes/no) value serves as a shortcut to using the target path in this field.</param>
+        /// <param name="max_protected_backups">Maximal number of protected backups per guest. Use '-1' for unlimited.</param>
+        /// <param name="mkdir">Create the directory if it doesn't exist and populate it with default sub-dirs. NOTE: Deprecated, use the 'create-base-path' and 'create-subdirs' options instead.</param>
+        /// <param name="nocow">Set the NOCOW flag on files. Disables data checksumming and causes data errors to be unrecoverable from while allowing direct I/O. Only use this if data does not need to be any more safe than on a single ext4 formatted disk with no underlying raid system.</param>
+        /// <param name="nodes">List of nodes for which the storage configuration applies.</param>
+        /// <param name="path">Path of the storage in the local file system, for example its base directory or mount point.</param>
+        /// <param name="preallocation">Preallocation mode for raw and qcow2 images. Using 'metadata' on raw images results in preallocation=off.
+        ///   Enum: off,metadata,falloc,full</param>
+        /// <param name="prune_backups">The retention options with shorter intervals are processed first with --keep-last being the very first one. Each option covers a specific period of time. We say that backups within this period are covered by this option. The next option does not take care of already covered backups and only considers older backups.</param>
+        /// <param name="shared">Indicate that this is a single storage with the same contents on all nodes (or all listed in the 'nodes' option). It will not make the contents of a local storage automatically accessible to other nodes, it just marks an already shared storage as such!</param>
+        /// <param name="bwlimit">Set I/O bandwidth limit for various operations (in KiB/s).</param>
+        /// <param name="content_dirs">Overrides for default content type directories.</param>
+        /// <param name="fs_name">The name or identifier of the filesystem.</param>
+        /// <param name="fuse">Mount the filesystem through FUSE.</param>
+        /// <param name="keyring">Client keyring contents (for external clusters).</param>
+        /// <param name="monhost">IP addresses of monitors (for external clusters).</param>
+        /// <param name="options">Comma-separated list of mount options. See 'man nfs', 'man mount.cifs', or 'man mount.ceph' for more information.</param>
+        /// <param name="subdir">Subdir to mount.</param>
+        /// <param name="username">The username for authentication. For RBD and CephFS, the Ceph client ID without the 'client.' prefix.</param>
+        /// <param name="domain">The name of the user domain (workgroup) to use.</param>
+        /// <param name="password">The password used for authentication.</param>
+        /// <param name="server">IP address or hostname of the server.</param>
+        /// <param name="share">The name of the share to use.</param>
+        /// <param name="smbversion">SMB protocol version. 'default' if not set, negotiates the highest SMB2+ version supported by both the client and server.
+        ///   Enum: default,2.0,2.1,3,3.0,3.11</param>
+        /// <param name="snapshot_as_volume_chain">Enable support for creating storage-vendor agnostic snapshot through volume backing-chains.</param>
+        /// <param name="port">Use this port to connect to the storage instead of the default one (for example, with PBS or ESXi). For NFS and CIFS, use the 'options' option to configure the port via the mount options.</param>
+        /// <param name="skip_cert_verification">Disable TLS certificate verification, only enable on fully trusted networks!</param>
+        /// <param name="managed_multipath">Manage multipath access to the storage's LUNs and include them in the cluster-wide path-health monitoring.</param>
+        /// <param name="portal">iSCSI portal (IP or hostname, optionally with port).</param>
+        /// <param name="target">iSCSI target name (an iSCSI Qualified Name - IQN).</param>
+        /// <param name="base_">Volume ID of the base volume (automatically activated).</param>
+        /// <param name="on_volume_remove">Optional actions when removing LVs.</param>
+        /// <param name="saferemove">Zero-out data when removing LVs.</param>
+        /// <param name="saferemove_stepsize">Wipe step size in MiB. It will be capped to the maximum supported by the storage.
+        ///   Enum: 1,2,4,8,16,32</param>
+        /// <param name="saferemove_throughput">Wipe throughput in bytes per second (optional suffix: k, m, or g).</param>
+        /// <param name="tagged_only">Only list logical volumes tagged with 'pve-vm-ID'.</param>
+        /// <param name="vgname">LVM volume group name.</param>
+        /// <param name="thinpool">Name of the LVM thin pool logical volume.</param>
+        /// <param name="export">Path exported by the NFS server (e.g., /srv/nfs).</param>
+        /// <param name="fast_io_fail_tmo">Seconds before I/O through a reconnecting path fails. -1 disables this timeout; I/O can remain queued while paths reconnect.</param>
+        /// <param name="portals">TCP portals of the NVMe subsystem, as IPv4 or bracketed IPv6 addresses with an optional port (default 4420).</param>
+        /// <param name="subsysnqn">The NQN of the NVMe subsystem.</param>
+        /// <param name="datastore">Proxmox Backup Server datastore name.</param>
+        /// <param name="encryption_key">Encryption key. Use 'autogen' to generate one automatically without passphrase.</param>
+        /// <param name="fingerprint">Certificate SHA 256 fingerprint.</param>
+        /// <param name="master_pubkey">Base64-encoded, PEM-formatted public RSA key. Used to encrypt a copy of the encryption-key which will be added to each encrypted backup.</param>
+        /// <param name="namespace_">The namespace used for grouping, isolation, or partitioning purposes.</param>
+        /// <param name="data_pool">Data pool name for erasure-coded images.</param>
+        /// <param name="krbd">Always access rbd through krbd kernel module.</param>
+        /// <param name="pool">Name of the pool that stores images.</param>
+        /// <param name="blocksize">ZFS block size.</param>
+        /// <param name="comstar_hg">Host group for COMSTAR views.</param>
+        /// <param name="comstar_tg">Target group for COMSTAR views.</param>
+        /// <param name="iscsiprovider">The iSCSI target implementation used on the remote machine.</param>
+        /// <param name="lio_tpg">Target portal group for Linux LIO targets.</param>
+        /// <param name="nowritecache">Disable write caching on the iSCSI target.</param>
+        /// <param name="sparse">Use sparse (thin-provisioned) volumes.</param>
+        /// <param name="zfs_base_path">Base path where to look for the created ZFS block devices. Set automatically during creation if not specified. Usually '/dev/zvol'.</param>
+        /// <param name="mountpoint">Path to the directory where the storage is mounted.</param>
+        /// <returns></returns>
+        public async Task<Result> Create(string storage, string type, string content = null, bool? create_base_path = null, bool? create_subdirs = null, bool? disable = null, string format = null, string is_mountpoint = null, int? max_protected_backups = null, bool? mkdir = null, bool? nocow = null, string nodes = null, string path = null, string preallocation = null, string prune_backups = null, bool? shared = null, string bwlimit = null, string content_dirs = null, string fs_name = null, bool? fuse = null, string keyring = null, string monhost = null, string options = null, string subdir = null, string username = null, string domain = null, string password = null, string server = null, string share = null, string smbversion = null, bool? snapshot_as_volume_chain = null, int? port = null, bool? skip_cert_verification = null, bool? managed_multipath = null, string portal = null, string target = null, string base_ = null, string on_volume_remove = null, bool? saferemove = null, int? saferemove_stepsize = null, string saferemove_throughput = null, bool? tagged_only = null, string vgname = null, string thinpool = null, string export = null, int? fast_io_fail_tmo = null, string portals = null, string subsysnqn = null, string datastore = null, string encryption_key = null, string fingerprint = null, string master_pubkey = null, string namespace_ = null, string data_pool = null, bool? krbd = null, string pool = null, string blocksize = null, string comstar_hg = null, string comstar_tg = null, string iscsiprovider = null, string lio_tpg = null, bool? nowritecache = null, bool? sparse = null, string zfs_base_path = null, string mountpoint = null)
+        {
+            var parameters = new Dictionary<string, object>();
+            parameters.Add("storage", storage);
+            parameters.Add("type", type);
+            parameters.Add("content", content);
+            parameters.Add("create-base-path", create_base_path);
+            parameters.Add("create-subdirs", create_subdirs);
+            parameters.Add("disable", disable);
+            parameters.Add("format", format);
+            parameters.Add("is_mountpoint", is_mountpoint);
+            parameters.Add("max-protected-backups", max_protected_backups);
+            parameters.Add("mkdir", mkdir);
+            parameters.Add("nocow", nocow);
+            parameters.Add("nodes", nodes);
+            parameters.Add("path", path);
+            parameters.Add("preallocation", preallocation);
+            parameters.Add("prune-backups", prune_backups);
+            parameters.Add("shared", shared);
+            parameters.Add("bwlimit", bwlimit);
+            parameters.Add("content-dirs", content_dirs);
+            parameters.Add("fs-name", fs_name);
+            parameters.Add("fuse", fuse);
+            parameters.Add("keyring", keyring);
+            parameters.Add("monhost", monhost);
+            parameters.Add("options", options);
+            parameters.Add("subdir", subdir);
+            parameters.Add("username", username);
+            parameters.Add("domain", domain);
+            parameters.Add("password", password);
+            parameters.Add("server", server);
+            parameters.Add("share", share);
+            parameters.Add("smbversion", smbversion);
+            parameters.Add("snapshot-as-volume-chain", snapshot_as_volume_chain);
+            parameters.Add("port", port);
+            parameters.Add("skip-cert-verification", skip_cert_verification);
+            parameters.Add("managed-multipath", managed_multipath);
+            parameters.Add("portal", portal);
+            parameters.Add("target", target);
+            parameters.Add("base", base_);
+            parameters.Add("on-volume-remove", on_volume_remove);
+            parameters.Add("saferemove", saferemove);
+            parameters.Add("saferemove-stepsize", saferemove_stepsize);
+            parameters.Add("saferemove_throughput", saferemove_throughput);
+            parameters.Add("tagged_only", tagged_only);
+            parameters.Add("vgname", vgname);
+            parameters.Add("thinpool", thinpool);
+            parameters.Add("export", export);
+            parameters.Add("fast-io-fail-tmo", fast_io_fail_tmo);
+            parameters.Add("portals", portals);
+            parameters.Add("subsysnqn", subsysnqn);
+            parameters.Add("datastore", datastore);
+            parameters.Add("encryption-key", encryption_key);
+            parameters.Add("fingerprint", fingerprint);
+            parameters.Add("master-pubkey", master_pubkey);
+            parameters.Add("namespace", namespace_);
+            parameters.Add("data-pool", data_pool);
+            parameters.Add("krbd", krbd);
+            parameters.Add("pool", pool);
+            parameters.Add("blocksize", blocksize);
+            parameters.Add("comstar_hg", comstar_hg);
+            parameters.Add("comstar_tg", comstar_tg);
+            parameters.Add("iscsiprovider", iscsiprovider);
+            parameters.Add("lio_tpg", lio_tpg);
+            parameters.Add("nowritecache", nowritecache);
+            parameters.Add("sparse", sparse);
+            parameters.Add("zfs-base-path", zfs_base_path);
+            parameters.Add("mountpoint", mountpoint);
+            return await _client.CreateAsync($"/storage", parameters);
         }
     }
     /// <summary>
