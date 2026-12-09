@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 The major and minor version follow Proxmox VE (9.2.x targets Proxmox VE 9.2); the patch number can include breaking changes, listed under "Changed (breaking)".
 
+## [9.3.0] - 2026-12-09
+
+### Added
+- Api: client regenerated from the Proxmox VE 9.3 API
+  - `Plugins` root: `/plugins/storage` (storage plugin list and detail)
+  - Cluster: `Multipath` (overrides, WWID entries) and `San` (status)
+  - Node: `San` (iSCSI status and targets, LUNs, NVMe-oF status and controllers), `Scan.Nvmeof`, `AccessLog` (with stats), `Maintenance` (set)
+  - Node APT: `History`, `Termlog`, `InstalledChangelog`, `TransactionChangelogs`, `UpdateChangelogs`
+  - QEMU guest agent: `GetCpustats`, `GetDisks`, `GetDiskstats`, `GetLoad`
+  - New optional parameters: `skip_config_check` (HA, QEMU and LXC migrate), `sync_time_on_resume` (QEMU start, resume, snapshot rollback), `allow_identity_mismatch` (QEMU and LXC create), `allow_new_uid` (remote migrate), `skip_freeze_fs` (replication), `ct_zone`, `dedicated_vrf`, `route` (SDN zones), `zone` (SDN fabrics), `ip_forward`, `vrf` (node network), `managed_multipath`, `on_volume_remove`, `fast_io_fail_tmo`, `portals`, `subsysnqn` (storage), `digest` (storage delete), `expression`, `migrate_to_expression` (notification matchers), `token_policy` (cluster options), `noautoscale` (Ceph flags), `network` (pools)
+- Extension: the `type` filter of pools accepts `network`, the one of storage `nvmeof`
+- Shared: model properties checked against the answers of Proxmox VE 9.3.1
+  - `ClusterHaRule`: `Resources`, `Nodes`, `Affinity`, `Strict`, `Disable`, `Comment`, `Order`, `Digest`
+  - `ClusterSdnSubnet`: `Id`, `Cidr`, `Network`, `Mask`, `Zone`, `DhcpRange`
+  - Guest identity: `Uid` on `ClusterResource`, `VmQemuStatusCurrent`, `VmLxcStatusCurrent`; `RegistrationTime` (`rtime`) on `ClusterResource`
+  - `ClusterStatus.ClusterId`, `ClusterHaStatusCurrent.ArmedState` and `AutoRebalance`, `ClusterConfigNode.Ring0Address`, `ClusterConfigTotem.TokenCoefficient`, `ClusterConfigJoin.PveVersion`
+  - `NodeStorageContent.VolumeType` (`vtype`: `vm-vol`, `vm-state`, `ct-vol`) and `Subtype`, `NodeRrdData.MemoryAvailable` and `ArcSize`, `NodeVersion.UiVersion`, `NodeCapabilitiesQemuCpu.Abstract`, `NodeTask.Saved`
+  - `VmSnapshot.Running` and `Digest`, `StorageItem.Priority`, `PoolDetail.PoolId`, `Type` and `Digest` on mappings, realm sync jobs and IPAMs, `NodeAptRepositories.Digest`
+  - `PressureCpuFull` moved from `NodeVmQemu` to `NodeVmBase`: containers report it too
+  - Ceph: `CephVersion`, `CephVersionShort`, `DirExists`, `Service` on `NodeCephMds` and `NodeCephMgr`, `FsName` on `NodeCephMds`, `CephVersionShort` and `DirExists` on `NodeCephMon`, `DataPools`, `DataPoolIds`, `MetadataPoolId` on `NodeCephFs`, `ApplicationMetadata` and `AutoscaleStatus` on `NodeCephPool`
+  - `StorageItem`: `VgName`, `FsName`, `Fuse`, `IsMountpoint`; `ClusterSdnDns`: `Url`, `Digest`; `VmQemuStatusCurrent.FreeMemory`
+
+### Changed (breaking)
+- Api: `Storage.Create` no longer has `authsupported`
+- Api: `Storage[storage].Update` no longer has `server` and requires `type`
+- Api: `Cluster.Ha.Resources[sid].Migrate` requires `resource_type`
+- Shared: `NodeCephMon.Service` is `bool?` instead of `int?`; `ClusterCephStatus` monitor `CrushLocation` is `object` instead of `string`
+
+### Changed
+- Api: `zone` of the SDN VNet IP methods and `cidr` of the firewall alias update are optional
+- Extension: the health score of a running VM includes the guest disk when the guest reports it; a usage of 0 bytes (QEMU guest without agent) is ignored ([#131](https://github.com/Corsinvest/cv4pve-api-dotnet/pull/131))
+
+### Fixed
+- Shared: the Ceph monitor list of Proxmox VE 9.3 could not be read: `service` is now `true` instead of `1`
+- Shared: `ClusterCephStatus` could not be read with Ceph 20, which sends `crush_location` of the monitors as an array
+
 ## [9.2.6] - 2026-11-25
 
 ### Added
