@@ -345,6 +345,11 @@ public static class VmHelper
 
         if (stopIfRunning)
         {
+            if (stopTimeout <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stopTimeout), "Stop timeout must be greater than zero when stopIfRunning is enabled.");
+            }
+
             var status = await client.GetVmStatusAsync(node, vmType, vmId);
             if (status != null && (status.IsRunning || status.IsPaused))
             {
@@ -354,18 +359,12 @@ public static class VmHelper
                     return stopResult;
                 }
 
-                var stopUpid = PveClientBase.GetTaskFromResult(stopResult)
-                                ?? throw new PveResultException(stopResult, $"Stop of {vmType} {vmId} returned no task to wait for");
-                if (!await client.WaitForTaskToFinishAsync(stopUpid, wait, stopTimeout))
+                if (PveClientBase.GetTaskFromResult(stopResult) is null)
                 {
-                    throw new TimeoutException($"Timed out waiting {stopTimeout}ms for {vmType} {vmId} on node '{node}' to stop.");
+                    throw new PveResultException(stopResult, $"Stop of {vmType} {vmId} returned no task to wait for");
                 }
 
-                var stopExitStatus = await client.GetExitStatusTaskAsync(stopUpid);
-                if (!string.Equals(stopExitStatus, "OK", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new PveResultException(stopResult, $"Stop task for {vmType} {vmId} failed with exit status: {stopExitStatus}");
-                }
+                await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout);
             }
         }
 
@@ -384,36 +383,31 @@ public static class VmHelper
 
         if (destroyResult.IsSuccessStatusCode && timeout > 0)
         {
-            var upid = PveClientBase.GetTaskFromResult(destroyResult)
-                        ?? throw new PveResultException(destroyResult, $"Destroy of {vmType} {vmId} returned no task to wait for");
-            if (!await client.WaitForTaskToFinishAsync(upid, wait, timeout))
+            if (PveClientBase.GetTaskFromResult(destroyResult) is null)
             {
-                throw new TimeoutException($"Timed out waiting {timeout}ms for destroy task of {vmType} {vmId} on node '{node}' to finish.");
+                throw new PveResultException(destroyResult, $"Destroy of {vmType} {vmId} returned no task to wait for");
             }
 
-            var exitStatus = await client.GetExitStatusTaskAsync(upid);
-            if (!string.Equals(exitStatus, "OK", StringComparison.OrdinalIgnoreCase) &&
-                !(exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false))
+            var (upid, exitStatus) = await client.WaitAndCheckTaskAsync(destroyResult, node, vmType, vmId, "Destroy", wait, timeout);
+            if (upid != null && (exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false))
             {
-                throw new PveResultException(destroyResult, $"Destroy task for {vmType} {vmId} failed with exit status: {exitStatus}");
-            }
-
-            try
-            {
-                var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
-                var logger = client.LoggerFactory.CreateLogger(typeof(VmHelper));
-                foreach (var line in logLines)
+                try
                 {
-                    if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
-                        line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase))
+                    var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
+                    var logger = client.LoggerFactory.CreateLogger(typeof(VmHelper));
+                    foreach (var line in logLines)
                     {
-                        logger.LogWarning("VM {VmId} destroy completed with warning: {Line}", vmId, line);
+                        if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
+                            line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase))
+                        {
+                            logger.LogWarning("VM {VmId} destroy completed with warning: {Line}", vmId, line);
+                        }
                     }
                 }
-            }
-            catch
-            {
-                // Ignore task log read failures
+                catch
+                {
+                    // Ignore task log read failures
+                }
             }
         }
 
