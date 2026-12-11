@@ -229,7 +229,7 @@ var (newVmId, result) = await CloneHelper.CloneAsync(
 // Or resolve node and type automatically by VMID or name:
 // var (newVmId, result) = await CloneHelper.CloneAsync(client, "ubuntu-template", name: "web-01");
 
-// Convert a VM or container into a template (stops it first if running)
+// Convert a stopped VM or container into a template (pass stopIfRunning: true to stop it first)
 await CloneHelper.ConvertToTemplateAsync(client, template.Node, template.VmType, newVmId);
 ```
 

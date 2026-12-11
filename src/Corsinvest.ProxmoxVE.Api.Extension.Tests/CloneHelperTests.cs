@@ -634,4 +634,31 @@ public class CloneHelperTests
         await Assert.ThrowsAsync<ArgumentException>(() =>
             CloneHelper.ConvertToTemplateAsync(client, "pve01", VmType.Lxc, 200, disk: "rootfs"));
     }
+
+    [Fact]
+    public async Task ConvertToTemplateAsync_DefaultStopIfRunningIsFalse_DoesNotCheckOrStopVm()
+    {
+        var statusChecked = false;
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/status/current"))
+            {
+                statusChecked = true;
+            }
+
+            if (req.Method == HttpMethod.Post && path.EndsWith("/nodes/pve01/qemu/100/template"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, """{"data":null}""");
+            }
+
+            return FakeHandler.Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var client = FakeHandler.Client(handler);
+        var result = await CloneHelper.ConvertToTemplateAsync(client, "pve01", VmType.Qemu, 100, wait: 1, timeout: 5000);
+
+        Assert.True(result.IsSuccessStatusCode);
+        Assert.False(statusChecked);
+    }
 }

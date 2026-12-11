@@ -584,7 +584,7 @@ public static class ClientExtension
         return (type, name);
     }
 
-    internal static async Task WaitAndCheckTaskAsync(
+    internal static async Task<(string Upid, string ExitStatus)> WaitAndCheckTaskAsync(
         this PveClient client,
         Result result,
         string node,
@@ -601,7 +601,7 @@ public static class ClientExtension
 
         if (timeout <= 0 || PveClientBase.GetTaskFromResult(result) is not { } upid)
         {
-            return;
+            return (null, null);
         }
 
         var exitStatus = await client.GetExitStatusTaskAsync(upid);
@@ -611,23 +611,26 @@ public static class ClientExtension
             throw new PveResultException(result, $"{operation} task for {vmType} {vmId} failed with exit status: {exitStatus}");
         }
 
-        try
+        if (isWarning)
         {
-            var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
-            var logger = client.LoggerFactory.CreateLogger(typeof(ClientExtension));
-            foreach (var line in logLines)
+            try
             {
-                if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
-                    line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase) ||
-                    (isWarning && line.Contains("warning", StringComparison.OrdinalIgnoreCase)))
+                var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
+                var logger = client.LoggerFactory.CreateLogger(typeof(ClientExtension));
+                foreach (var line in logLines)
                 {
-                    logger.LogWarning("{Operation} {VmType} {VmId} completed with warning: {Line}", operation, vmType, vmId, line);
+                    if (line.Contains("warning", StringComparison.OrdinalIgnoreCase))
+                    {
+                        logger.LogWarning("{Operation} {VmType} {VmId} completed with warning: {Line}", operation, vmType, vmId, line);
+                    }
                 }
             }
+            catch
+            {
+                // Ignore task log read failures
+            }
         }
-        catch
-        {
-            // Ignore task log read failures
-        }
+
+        return (upid, exitStatus);
     }
 }

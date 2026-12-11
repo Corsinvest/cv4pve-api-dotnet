@@ -120,6 +120,21 @@ public static class CloneHelper
     /// <summary>
     /// Clones a QEMU VM or LXC container by resolving its node and type automatically from its VMID.
     /// </summary>
+    /// <param name="client">The Proxmox VE client.</param>
+    /// <param name="vmId">Source VM or container ID.</param>
+    /// <param name="newVmId">Target VMID. If null, the next free cluster VMID is automatically allocated.</param>
+    /// <param name="name">Name (QEMU) or hostname (LXC) for the cloned guest.</param>
+    /// <param name="description">Optional description for the cloned guest.</param>
+    /// <param name="pool">Optional resource pool to add the cloned guest to.</param>
+    /// <param name="targetNode">Optional target node for the clone (must be on shared storage if different from source).</param>
+    /// <param name="targetStorage">Optional target storage for full clones.</param>
+    /// <param name="fullClone">If true, creates a full copy of all disks; if false, creates a linked clone (requires source to be a template); null uses Proxmox VE default.</param>
+    /// <param name="snapName">Optional snapshot name to clone from.</param>
+    /// <param name="format">Target disk format (QEMU only, e.g. "raw", "qcow2", "vmdk").</param>
+    /// <param name="bwlimit">Optional I/O bandwidth limit in KiB/s.</param>
+    /// <param name="timeout">Timeout in milliseconds to wait for the clone task. Default 300,000 (5 minutes). 0 to not wait.</param>
+    /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
+    /// <returns>A tuple containing the resolved target VMID and the API Result.</returns>
     public static async Task<(int NewVmId, Result Result)> CloneAsync(
         PveClient client,
         long vmId,
@@ -145,6 +160,21 @@ public static class CloneHelper
     /// <summary>
     /// Clones a QEMU VM or LXC container by resolving its node and type automatically from its VMID or name.
     /// </summary>
+    /// <param name="client">The Proxmox VE client.</param>
+    /// <param name="vmIdOrName">Source VM or container ID or name.</param>
+    /// <param name="newVmId">Target VMID. If null, the next free cluster VMID is automatically allocated.</param>
+    /// <param name="name">Name (QEMU) or hostname (LXC) for the cloned guest.</param>
+    /// <param name="description">Optional description for the cloned guest.</param>
+    /// <param name="pool">Optional resource pool to add the cloned guest to.</param>
+    /// <param name="targetNode">Optional target node for the clone (must be on shared storage if different from source).</param>
+    /// <param name="targetStorage">Optional target storage for full clones.</param>
+    /// <param name="fullClone">If true, creates a full copy of all disks; if false, creates a linked clone (requires source to be a template); null uses Proxmox VE default.</param>
+    /// <param name="snapName">Optional snapshot name to clone from.</param>
+    /// <param name="format">Target disk format (QEMU only, e.g. "raw", "qcow2", "vmdk").</param>
+    /// <param name="bwlimit">Optional I/O bandwidth limit in KiB/s.</param>
+    /// <param name="timeout">Timeout in milliseconds to wait for the clone task. Default 300,000 (5 minutes). 0 to not wait.</param>
+    /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
+    /// <returns>A tuple containing the resolved target VMID and the API Result.</returns>
     public static async Task<(int NewVmId, Result Result)> CloneAsync(
         PveClient client,
         string vmIdOrName,
@@ -175,7 +205,7 @@ public static class CloneHelper
     /// <param name="vmType">Guest type (Qemu or Lxc).</param>
     /// <param name="vmId">VM or container ID.</param>
     /// <param name="disk">Optional specific disk slot to convert (QEMU only).</param>
-    /// <param name="stopIfRunning">Stop the guest before converting if it is running or paused. Default true.</param>
+    /// <param name="stopIfRunning">Stop the guest before converting if it is running or paused. Default false.</param>
     /// <param name="timeout">Timeout in milliseconds to wait if a background task UPID is returned. Default 60,000. 0 to not wait.</param>
     /// <param name="stopTimeout">Timeout in milliseconds to wait for the stop task if running. Default 120,000 (2 minutes).</param>
     /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
@@ -188,7 +218,7 @@ public static class CloneHelper
         VmType vmType,
         long vmId,
         string disk = null,
-        bool stopIfRunning = true,
+        bool stopIfRunning = false,
         long timeout = 60000,
         long stopTimeout = 120000,
         int wait = 500)
@@ -206,6 +236,11 @@ public static class CloneHelper
 
         if (stopIfRunning)
         {
+            if (stopTimeout <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stopTimeout), "Stop timeout must be greater than zero when stopIfRunning is enabled.");
+            }
+
             var status = await client.GetVmStatusAsync(node, vmType, vmId);
             if (status != null && (status.IsRunning || status.IsPaused))
             {
@@ -234,11 +269,19 @@ public static class CloneHelper
     /// <summary>
     /// Converts a QEMU VM or LXC container into a template by resolving its node and type automatically from its VMID.
     /// </summary>
+    /// <param name="client">The Proxmox VE client.</param>
+    /// <param name="vmId">VM or container ID.</param>
+    /// <param name="disk">Optional specific disk slot to convert (QEMU only).</param>
+    /// <param name="stopIfRunning">Stop the guest before converting if it is running or paused. Default false.</param>
+    /// <param name="timeout">Timeout in milliseconds to wait if a background task UPID is returned. Default 60,000. 0 to not wait.</param>
+    /// <param name="stopTimeout">Timeout in milliseconds to wait for the stop task if running. Default 120,000 (2 minutes).</param>
+    /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
+    /// <returns>The Result of the template conversion (or stop, if stopping failed).</returns>
     public static async Task<Result> ConvertToTemplateAsync(
         PveClient client,
         long vmId,
         string disk = null,
-        bool stopIfRunning = true,
+        bool stopIfRunning = false,
         long timeout = 60000,
         long stopTimeout = 120000,
         int wait = 500)
@@ -251,11 +294,19 @@ public static class CloneHelper
     /// <summary>
     /// Converts a QEMU VM or LXC container into a template by resolving its node and type automatically from its VMID or name.
     /// </summary>
+    /// <param name="client">The Proxmox VE client.</param>
+    /// <param name="vmIdOrName">VM or container ID or name.</param>
+    /// <param name="disk">Optional specific disk slot to convert (QEMU only).</param>
+    /// <param name="stopIfRunning">Stop the guest before converting if it is running or paused. Default false.</param>
+    /// <param name="timeout">Timeout in milliseconds to wait if a background task UPID is returned. Default 60,000. 0 to not wait.</param>
+    /// <param name="stopTimeout">Timeout in milliseconds to wait for the stop task if running. Default 120,000 (2 minutes).</param>
+    /// <param name="wait">Polling interval in milliseconds when awaiting the task. Default 500.</param>
+    /// <returns>The Result of the template conversion (or stop, if stopping failed).</returns>
     public static async Task<Result> ConvertToTemplateAsync(
         PveClient client,
         string vmIdOrName,
         string disk = null,
-        bool stopIfRunning = true,
+        bool stopIfRunning = false,
         long timeout = 60000,
         long stopTimeout = 120000,
         int wait = 500)

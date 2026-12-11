@@ -7,6 +7,7 @@ using System.ComponentModel;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Cluster;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Vm;
 using Corsinvest.ProxmoxVE.Api.Shared.Utils;
+using Microsoft.Extensions.Logging;
 
 namespace Corsinvest.ProxmoxVE.Api.Extension.Utils;
 
@@ -344,6 +345,11 @@ public static class VmHelper
 
         if (stopIfRunning)
         {
+            if (stopTimeout <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stopTimeout), "Stop timeout must be greater than zero when stopIfRunning is enabled.");
+            }
+
             var status = await client.GetVmStatusAsync(node, vmType, vmId);
             if (status != null && (status.IsRunning || status.IsPaused))
             {
@@ -351,6 +357,11 @@ public static class VmHelper
                 if (!stopResult.IsSuccessStatusCode)
                 {
                     return stopResult;
+                }
+
+                if (PveClientBase.GetTaskFromResult(stopResult) is null)
+                {
+                    throw new PveResultException(stopResult, $"Stop of {vmType} {vmId} returned no task to wait for");
                 }
 
                 await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout);
@@ -370,7 +381,35 @@ public static class VmHelper
             _ => throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType)),
         };
 
-        await client.WaitAndCheckTaskAsync(destroyResult, node, vmType, vmId, "Destroy", wait, timeout);
+        if (destroyResult.IsSuccessStatusCode && timeout > 0)
+        {
+            if (PveClientBase.GetTaskFromResult(destroyResult) is null)
+            {
+                throw new PveResultException(destroyResult, $"Destroy of {vmType} {vmId} returned no task to wait for");
+            }
+
+            var (upid, exitStatus) = await client.WaitAndCheckTaskAsync(destroyResult, node, vmType, vmId, "Destroy", wait, timeout);
+            if (upid != null && (exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false))
+            {
+                try
+                {
+                    var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
+                    var logger = client.LoggerFactory.CreateLogger(typeof(VmHelper));
+                    foreach (var line in logLines)
+                    {
+                        if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
+                            line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase))
+                        {
+                            logger.LogWarning("VM {VmId} destroy completed with warning: {Line}", vmId, line);
+                        }
+                    }
+                }
+                catch
+                {
+                    // Ignore task log read failures
+                }
+            }
+        }
 
         return destroyResult;
     }
