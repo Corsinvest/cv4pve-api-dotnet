@@ -13,6 +13,7 @@ using Corsinvest.ProxmoxVE.Api.Shared.Models.Common;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Node;
 using Corsinvest.ProxmoxVE.Api.Shared.Models.Vm;
 using Corsinvest.ProxmoxVE.Api.Shared.Utils;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 
 namespace Corsinvest.ProxmoxVE.Api.Extension;
@@ -43,6 +44,34 @@ public static class ClientExtension
         => (await client.Cluster.Status.GetAsync())
                 .Where(a => a.Type == PveConstants.KeyApiNode)
                 .ToDictionary(a => a.Name, a => a.IpAddress);
+
+    /// <summary>
+    /// Retrieves the next free VM/CT ID from the cluster, or validates a preferred VMID.
+    /// </summary>
+    /// <remarks>
+    /// The ID returned by <c>/cluster/nextid</c> is not reserved: two parallel calls may receive the same ID.
+    /// </remarks>
+    /// <param name="client">The Proxmox VE client.</param>
+    /// <param name="vmId">Optional preferred VMID to check for availability.</param>
+    /// <returns>The next available VMID.</returns>
+    /// <exception cref="PveResultException">Thrown when the API call fails.</exception>
+    public static async Task<int> GetNextVmIdAsync(this PveClient client, int? vmId = null)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+
+        if (vmId.HasValue && vmId.Value <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(vmId), "VM ID must be greater than zero.");
+        }
+
+        var result = await client.Cluster.Nextid.Nextid(vmId);
+        if (!result.IsSuccessStatusCode)
+        {
+            throw new PveResultException(result, $"Failed to retrieve next free VMID: {result.ReasonPhrase}");
+        }
+
+        return result.ToData<int>();
+    }
     #endregion
 
     #region HA
@@ -553,5 +582,55 @@ public static class ClientExtension
                         : clusterName;
 
         return (type, name);
+    }
+
+    internal static async Task<(string Upid, string ExitStatus)> WaitAndCheckTaskAsync(
+        this PveClient client,
+        Result result,
+        string node,
+        VmType vmType,
+        long vmId,
+        string operation,
+        int wait,
+        long timeout)
+    {
+        if (!await client.WaitForTaskToFinishAsync(result, wait, timeout))
+        {
+            throw new TimeoutException($"Timed out waiting {timeout}ms for {operation.ToLowerInvariant()} task of {vmType} {vmId} on node '{node}' to finish.");
+        }
+
+        if (timeout <= 0 || PveClientBase.GetTaskFromResult(result) is not { } upid)
+        {
+            return (null, null);
+        }
+
+        var exitStatus = await client.GetExitStatusTaskAsync(upid);
+        var isWarning = exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false;
+        if (!string.Equals(exitStatus, "OK", StringComparison.OrdinalIgnoreCase) && !isWarning)
+        {
+            throw new PveResultException(result, $"{operation} task for {vmType} {vmId} failed with exit status: {exitStatus}");
+        }
+
+        if (isWarning)
+        {
+            try
+            {
+                var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
+                var logger = client.LoggerFactory.CreateLogger(typeof(ClientExtension));
+                foreach (var line in logLines)
+                {
+                    if (line.Contains("warning", StringComparison.OrdinalIgnoreCase))
+                    {
+                        logger.LogWarning("{Operation} {VmType} {VmId} completed with warning: {Line}", operation, vmType, vmId, line);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore task log read failures
+            }
+        }
+
+        return (upid, exitStatus);
     }
 }
