@@ -234,24 +234,10 @@ public static class CloneHelper
 
         node = node.Trim();
 
-        if (stopIfRunning)
+        if (stopIfRunning
+            && await VmHelper.StopIfRunningAsync(client, node, vmType, vmId, stopTimeout, wait) is { } stopResult)
         {
-            if (stopTimeout <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(stopTimeout), "Stop timeout must be greater than zero when stopIfRunning is enabled.");
-            }
-
-            var status = await client.GetVmStatusAsync(node, vmType, vmId);
-            if (status != null && (status.IsRunning || status.IsPaused))
-            {
-                var stopResult = await VmHelper.ChangeStatusVmAsync(client, node, vmType, vmId, VmStatus.Stop);
-                if (!stopResult.IsSuccessStatusCode)
-                {
-                    return stopResult;
-                }
-
-                await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout);
-            }
+            return stopResult;
         }
 
         var result = vmType switch

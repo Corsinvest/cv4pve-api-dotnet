@@ -584,7 +584,12 @@ public static class ClientExtension
         return (type, name);
     }
 
-    internal static async Task<(string Upid, string ExitStatus)> WaitAndCheckTaskAsync(
+    /// <summary>
+    /// Waits for the task started by a call and checks its exit status.
+    /// Returns the task log lines when the task ended with warnings, so callers do not read the log again.
+    /// With requireTask, a successful call that returned no task to wait for throws <see cref="PveResultException"/>.
+    /// </summary>
+    internal static async Task<(string Upid, string ExitStatus, IReadOnlyList<string> Log)> WaitAndCheckTaskAsync(
         this PveClient client,
         Result result,
         string node,
@@ -592,8 +597,17 @@ public static class ClientExtension
         long vmId,
         string operation,
         int wait,
-        long timeout)
+        long timeout,
+        bool requireTask = false)
     {
+        if (requireTask
+            && result.IsSuccessStatusCode
+            && timeout > 0
+            && PveClientBase.GetTaskFromResult(result) is null)
+        {
+            throw new PveResultException(result, $"{operation} of {vmType} {vmId} returned no task to wait for");
+        }
+
         if (!await client.WaitForTaskToFinishAsync(result, wait, timeout))
         {
             throw new TimeoutException($"Timed out waiting {timeout}ms for {operation.ToLowerInvariant()} task of {vmType} {vmId} on node '{node}' to finish.");
@@ -601,7 +615,7 @@ public static class ClientExtension
 
         if (timeout <= 0 || PveClientBase.GetTaskFromResult(result) is not { } upid)
         {
-            return (null, null);
+            return (null, null, []);
         }
 
         var exitStatus = await client.GetExitStatusTaskAsync(upid);
@@ -611,13 +625,14 @@ public static class ClientExtension
             throw new PveResultException(result, $"{operation} task for {vmType} {vmId} failed with exit status: {exitStatus}");
         }
 
+        IReadOnlyList<string> log = [];
         if (isWarning)
         {
             try
             {
-                var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
+                log = [.. await client.Nodes[node].Tasks[upid].Log.GetAsync()];
                 var logger = client.LoggerFactory.CreateLogger(typeof(ClientExtension));
-                foreach (var line in logLines)
+                foreach (var line in log)
                 {
                     if (line.Contains("warning", StringComparison.OrdinalIgnoreCase))
                     {
@@ -631,6 +646,6 @@ public static class ClientExtension
             }
         }
 
-        return (upid, exitStatus);
+        return (upid, exitStatus, log);
     }
 }

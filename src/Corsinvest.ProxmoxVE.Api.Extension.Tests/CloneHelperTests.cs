@@ -567,6 +567,38 @@ public class CloneHelperTests
     }
 
     [Fact]
+    public async Task ConvertToTemplateAsync_RunningVm_StopReturnsNoTask_ThrowsWithoutConverting()
+    {
+        var templateCalled = false;
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/status/current"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, VmRunningStatusJson);
+            }
+
+            if (req.Method == HttpMethod.Post && path.EndsWith("/status/stop"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, """{"data":null}""");
+            }
+
+            if (path.EndsWith("/template"))
+            {
+                templateCalled = true;
+            }
+
+            return FakeHandler.Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var client = FakeHandler.Client(handler);
+        await Assert.ThrowsAsync<PveResultException>(() =>
+            CloneHelper.ConvertToTemplateAsync(client, "pve01", VmType.Qemu, 100, stopIfRunning: true, wait: 1, timeout: 5000));
+
+        Assert.False(templateCalled);
+    }
+
+    [Fact]
     public async Task ConvertToTemplateAsync_ByVmId_ResolvesNodeAndTypeAutomatically()
     {
         HttpRequestMessage templateRequest = null;

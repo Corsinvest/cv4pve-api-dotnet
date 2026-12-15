@@ -343,29 +343,10 @@ public static class VmHelper
 
         node = node.Trim();
 
-        if (stopIfRunning)
+        if (stopIfRunning
+            && await StopIfRunningAsync(client, node, vmType, vmId, stopTimeout, wait) is { } stopResult)
         {
-            if (stopTimeout <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(stopTimeout), "Stop timeout must be greater than zero when stopIfRunning is enabled.");
-            }
-
-            var status = await client.GetVmStatusAsync(node, vmType, vmId);
-            if (status != null && (status.IsRunning || status.IsPaused))
-            {
-                var stopResult = await ChangeStatusVmAsync(client, node, vmType, vmId, VmStatus.Stop);
-                if (!stopResult.IsSuccessStatusCode)
-                {
-                    return stopResult;
-                }
-
-                if (PveClientBase.GetTaskFromResult(stopResult) is null)
-                {
-                    throw new PveResultException(stopResult, $"Stop of {vmType} {vmId} returned no task to wait for");
-                }
-
-                await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout);
-            }
+            return stopResult;
         }
 
         var destroyResult = vmType switch
@@ -381,36 +362,48 @@ public static class VmHelper
             _ => throw new InvalidEnumArgumentException(nameof(vmType), (int)vmType, typeof(VmType)),
         };
 
-        if (destroyResult.IsSuccessStatusCode && timeout > 0)
-        {
-            if (PveClientBase.GetTaskFromResult(destroyResult) is null)
-            {
-                throw new PveResultException(destroyResult, $"Destroy of {vmType} {vmId} returned no task to wait for");
-            }
+        var (_, _, log) = await client.WaitAndCheckTaskAsync(destroyResult, node, vmType, vmId, "Destroy", wait, timeout, requireTask: true);
 
-            var (upid, exitStatus) = await client.WaitAndCheckTaskAsync(destroyResult, node, vmType, vmId, "Destroy", wait, timeout);
-            if (upid != null && (exitStatus?.StartsWith("WARNINGS", StringComparison.OrdinalIgnoreCase) ?? false))
+        //the log is read only when the task ended with warnings
+        var logger = client.LoggerFactory.CreateLogger(typeof(VmHelper));
+        foreach (var line in log)
+        {
+            if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase))
             {
-                try
-                {
-                    var logLines = await client.Nodes[node].Tasks[upid].Log.GetAsync();
-                    var logger = client.LoggerFactory.CreateLogger(typeof(VmHelper));
-                    foreach (var line in logLines)
-                    {
-                        if (line.Contains("could not remove disk", StringComparison.OrdinalIgnoreCase) ||
-                            line.Contains("unable to remove", StringComparison.OrdinalIgnoreCase))
-                        {
-                            logger.LogWarning("VM {VmId} destroy completed with warning: {Line}", vmId, line);
-                        }
-                    }
-                }
-                catch
-                {
-                    // Ignore task log read failures
-                }
+                logger.LogWarning("VM {VmId} destroy completed with warning: {Line}", vmId, line);
             }
         }
 
         return destroyResult;
+    }
+
+    /// <summary>
+    /// Stops the guest when it is running or paused and waits for the stop task.
+    /// </summary>
+    /// <returns>The failed stop result, or null when the guest is stopped.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The guest is running and <paramref name="stopTimeout"/> is not greater than zero.</exception>
+    /// <exception cref="TimeoutException">The stop task does not finish within <paramref name="stopTimeout"/>.</exception>
+    /// <exception cref="PveResultException">The stop returned no task, or the task finished with an error exit status.</exception>
+    internal static async Task<Result> StopIfRunningAsync(PveClient client,
+                                                          string node,
+                                                          VmType vmType,
+                                                          long vmId,
+                                                          long stopTimeout,
+                                                          int wait)
+    {
+        var status = await client.GetVmStatusAsync(node, vmType, vmId);
+        if (status == null || !(status.IsRunning || status.IsPaused)) { return null; }
+
+        if (stopTimeout <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(stopTimeout), "Stop timeout must be greater than zero to stop a running guest.");
+        }
+
+        var stopResult = await ChangeStatusVmAsync(client, node, vmType, vmId, VmStatus.Stop);
+        if (!stopResult.IsSuccessStatusCode) { return stopResult; }
+
+        await client.WaitAndCheckTaskAsync(stopResult, node, vmType, vmId, "Stop", wait, stopTimeout, requireTask: true);
+        return null;
     }
 }
