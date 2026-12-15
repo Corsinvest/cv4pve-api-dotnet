@@ -249,4 +249,124 @@ public class DestroyVmTests
 
         Assert.Contains("cannot remove volume: dataset busy", ex.Message);
     }
+
+    [Fact]
+    public async Task DestroyVmAsync_DestroyTaskWarnings_ReadsTaskLogOnce()
+    {
+        var logReads = 0;
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/status/current"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, VmStoppedStatusJson);
+            }
+            if (req.Method == HttpMethod.Delete && path.Contains("/qemu/100"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, $$"""{"data":"{{UpidDestroy}}"}""");
+            }
+            if (path.Contains($"/tasks/{UpidDestroy}/log"))
+            {
+                logReads++;
+                return FakeHandler.Json(HttpStatusCode.OK, """{"data":[{"n":1,"t":"could not remove disk 'local-zfs:vm-100-disk-0'"}]}""");
+            }
+            if (path.Contains($"/tasks/{UpidDestroy}/status"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, """{"data":{"status":"stopped","exitstatus":"WARNINGS: 1"}}""");
+            }
+            return FakeHandler.Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var client = FakeHandler.Client(handler);
+        var result = await VmHelper.DestroyVmAsync(client, "pve01", VmType.Qemu, 100, timeout: 5000);
+
+        Assert.True(result.IsSuccessStatusCode);
+        Assert.Equal(1, logReads);
+    }
+
+    [Fact]
+    public async Task DestroyVmAsync_StoppedVm_ZeroStopTimeout_Destroys()
+    {
+        var destroyCalled = false;
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/status/current"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, VmStoppedStatusJson);
+            }
+            if (req.Method == HttpMethod.Delete && path.Contains("/qemu/100"))
+            {
+                destroyCalled = true;
+                return FakeHandler.Json(HttpStatusCode.OK, $$"""{"data":"{{UpidDestroy}}"}""");
+            }
+            if (path.Contains("/tasks/"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, TaskFinishedJson);
+            }
+            return FakeHandler.Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var client = FakeHandler.Client(handler);
+        var result = await VmHelper.DestroyVmAsync(client, "pve01", VmType.Qemu, 100, stopIfRunning: true, timeout: 5000, stopTimeout: 0);
+
+        Assert.True(result.IsSuccessStatusCode);
+        Assert.True(destroyCalled);
+    }
+
+    [Fact]
+    public async Task DestroyVmAsync_RunningVm_ZeroStopTimeout_ThrowsArgumentOutOfRangeException()
+    {
+        var stopCalled = false;
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/status/current"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, VmRunningStatusJson);
+            }
+            if (path.EndsWith("/status/stop"))
+            {
+                stopCalled = true;
+                return FakeHandler.Json(HttpStatusCode.OK, $$"""{"data":"{{UpidStop}}"}""");
+            }
+            return FakeHandler.Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var client = FakeHandler.Client(handler);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            VmHelper.DestroyVmAsync(client, "pve01", VmType.Qemu, 100, stopIfRunning: true, timeout: 5000, stopTimeout: 0));
+
+        Assert.False(stopCalled);
+    }
+
+    [Fact]
+    public async Task DestroyVmAsync_StopReturnsNoTask_ThrowsPveResultException()
+    {
+        var destroyCalled = false;
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/status/current"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, VmRunningStatusJson);
+            }
+            if (path.EndsWith("/status/stop"))
+            {
+                return FakeHandler.Json(HttpStatusCode.OK, """{"data":null}""");
+            }
+            if (req.Method == HttpMethod.Delete)
+            {
+                destroyCalled = true;
+                return FakeHandler.Json(HttpStatusCode.OK, $$"""{"data":"{{UpidDestroy}}"}""");
+            }
+            return FakeHandler.Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var client = FakeHandler.Client(handler);
+        await Assert.ThrowsAsync<PveResultException>(() =>
+            VmHelper.DestroyVmAsync(client, "pve01", VmType.Qemu, 100, stopIfRunning: true, timeout: 5000, stopTimeout: 5000));
+
+        Assert.False(destroyCalled);
+    }
 }
